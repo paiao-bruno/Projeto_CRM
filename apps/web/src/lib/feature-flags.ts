@@ -26,6 +26,7 @@ export const ALL_NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: "LayoutDashboard", permission: "dashboard.read" },
   { href: "/inbox", label: "Caixa de entrada", icon: "Inbox", permission: "chat.read" },
   { href: "/sales-funnel", label: "Funil de vendas", icon: "Kanban", permission: "sales_funnel.read" },
+  { href: "/billing-collection", label: "Régua de cobranças", icon: "Wallet", permission: "sales_funnel.read" },
   { href: "/customers", label: "CRM / Clientes", icon: "Users", permission: "customers.manage" },
   { href: "/contracts", label: "Contratos", icon: "FileText", permission: "customers.manage" },
   { href: "/invoices", label: "Faturas", icon: "Receipt", permission: "customers.manage" },

@@ -35,6 +35,7 @@ export function parseBooleanQuery(value: string | null) {
 
 export function parseDealFilters(searchParams: URLSearchParams) {
   return {
+    board: searchParams.get("board") ?? undefined,
     search: searchParams.get("search") ?? undefined,
     stageCode: searchParams.get("stageCode") ?? undefined,
     ownerMemberId: searchParams.get("ownerMemberId") ?? undefined,

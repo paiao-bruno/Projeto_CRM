@@ -9,11 +9,13 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DealSummary, DealStage } from "@/lib/types";
 import { salesFunnelStageAccent } from "@/lib/sales-funnel-stage-surfaces";
+import { funnelBoardCopy, type FunnelBoardKind } from "@/lib/funnel-board-kind";
 import { DealCard } from "./deal-card";
 
 type KanbanColumnProps = {
   stage: DealStage & { deals: DealSummary[]; count: number };
   allStages: DealStage[];
+  kind?: FunnelBoardKind;
   onCreateInStage: (stageId: string) => void;
   onOpenDeal: (deal: DealSummary) => void;
   onMoveToStage: (deal: DealSummary, stageId: string) => void;
@@ -26,6 +28,7 @@ type KanbanColumnProps = {
 function KanbanColumn({
   stage,
   allStages,
+  kind = "sales",
   onCreateInStage,
   onOpenDeal,
   onMoveToStage,
@@ -34,6 +37,7 @@ function KanbanColumn({
   onChangeCampaign,
   campaignSavingId,
 }: KanbanColumnProps) {
+  const copy = funnelBoardCopy(kind);
   const { setNodeRef, isOver } = useDroppable({
     id: stage.id,
     data: { type: "stage", stage },
@@ -60,12 +64,12 @@ function KanbanColumn({
       >
         <div>
           <h2 className="font-semibold text-white">{stage.name}</h2>
-          <p className="text-xs text-slate-500">{stage.count} oportunidades</p>
+          <p className="text-xs text-slate-500">{copy.columnCount(stage.count)}</p>
         </div>
         <Button
           size="sm"
           variant="ghost"
-          aria-label={`Nova oportunidade em ${stage.name}`}
+          aria-label={copy.columnCreateAria(stage.name)}
           onClick={() => onCreateInStage(stage.id)}
         >
           <Plus size={16} />
@@ -86,6 +90,7 @@ function KanbanColumn({
               <DealCard
                 key={deal.id}
                 deal={deal}
+                kind={kind}
                 stages={allStages}
                 onOpen={onOpenDeal}
                 onMoveToStage={onMoveToStage}
@@ -115,6 +120,7 @@ function KanbanColumn({
 
 type KanbanBoardProps = {
   stages: Array<DealStage & { deals: DealSummary[]; count: number }>;
+  kind?: FunnelBoardKind;
   onCreateInStage: (stageId: string) => void;
   onOpenDeal: (deal: DealSummary) => void;
   onMoveToStage: (deal: DealSummary, stageId: string) => void;
@@ -126,6 +132,7 @@ type KanbanBoardProps = {
 
 export function KanbanBoard({
   stages,
+  kind = "sales",
   onCreateInStage,
   onOpenDeal,
   onMoveToStage,
@@ -143,6 +150,7 @@ export function KanbanBoard({
           <KanbanColumn
             key={stage.id}
             stage={stage}
+            kind={kind}
             allStages={allStages}
             onCreateInStage={onCreateInStage}
             onOpenDeal={onOpenDeal}

@@ -18,10 +18,12 @@ import { salesFunnelStageAccent } from "@/lib/sales-funnel-stage-surfaces";
 import { cn } from "@/lib/utils";
 import { CampaignSelect } from "@/components/campaigns/campaign-select";
 import { useAuth } from "@/components/auth-provider";
+import { showsCommercialAttribution, type FunnelBoardKind } from "@/lib/funnel-board-kind";
 
 type DealCardProps = {
   deal: DealSummary;
   stages: DealStage[];
+  kind?: FunnelBoardKind;
   onOpen: (deal: DealSummary) => void;
   onMoveToStage: (deal: DealSummary, stageId: string) => void;
   onMarkLost: (deal: DealSummary) => void;
@@ -34,6 +36,7 @@ type DealCardProps = {
 export function DealCard({
   deal,
   stages,
+  kind = "sales",
   onOpen,
   onMoveToStage,
   onMarkLost,
@@ -148,6 +151,7 @@ export function DealCard({
         ) : null}
       </div>
 
+      {showsCommercialAttribution(kind) ? (
       <div
         className="mt-3"
         onPointerDown={(event) => event.stopPropagation()}
@@ -193,6 +197,7 @@ export function DealCard({
           </div>
         ) : null}
       </div>
+      ) : null}
 
       {deal.nextAction || deal.nextActionAt ? (
         <div

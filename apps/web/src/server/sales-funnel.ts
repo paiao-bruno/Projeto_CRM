@@ -7,12 +7,18 @@ import {
   SALES_FUNNEL_STAGE_CODES,
 } from "../../../../shared/sales-funnel.constants";
 import { isQualifyingPaidInvoice, successEntryBlockers } from "../lib/payment-qualification";
+import {
+  BILLING_COLLECTION_PIPELINE_NAME,
+  parseFunnelBoardKind,
+  type FunnelBoardKind,
+} from "../lib/funnel-board-kind";
 import type { ServerAuthUser } from "./auth";
 import { recordDealConversion } from "./funnel-commercial-events";
 import { HttpError } from "./http";
 import { getPrisma } from "./prisma";
 
 type DealFilters = {
+  board?: string;
   search?: string;
   stageCode?: string;
   ownerMemberId?: string;
@@ -34,7 +40,7 @@ class SalesFunnelService {
   }
 
   async getBoard(user: ServerAuthUser, filters: DealFilters = {}) {
-    const pipeline = await this.ensureDefaultPipeline(user.tenantId);
+    const pipeline = await this.ensurePipeline(user.tenantId, parseFunnelBoardKind(filters.board));
     const where = this.buildDealWhere(user.tenantId, filters);
 
     const deals = await this.prisma.deal.findMany({
@@ -56,11 +62,13 @@ class SalesFunnelService {
   }
 
   async listDeals(user: ServerAuthUser, query: Record<string, any>) {
+    const pipeline = await this.ensurePipeline(user.tenantId, parseFunnelBoardKind(query.board));
     const where = this.buildDealWhere(user.tenantId, {
       ...query,
       createdFrom: query.createdFrom ? new Date(query.createdFrom) : undefined,
       createdTo: query.createdTo ? new Date(query.createdTo) : undefined,
     });
+    where.pipelineId = pipeline.id;
     const page = query.page ?? 1;
     const limit = Math.min(query.limit ?? 50, 200);
     const skip = (page - 1) * limit;
@@ -104,7 +112,8 @@ class SalesFunnelService {
   }
 
   async createDeal(user: ServerAuthUser, dto: Record<string, any>) {
-    const pipeline = await this.ensureDefaultPipeline(user.tenantId);
+    const kind = parseFunnelBoardKind(dto.board);
+    const pipeline = await this.ensurePipeline(user.tenantId, kind);
     if (dto.stageCode === SALES_FUNNEL_STAGE_CODES.SUCESSO) {
       throw new HttpError(
         422,
@@ -115,8 +124,8 @@ class SalesFunnelService {
       pipeline.stages.find((item) => item.code === dto.stageCode) ?? pipeline.stages[0];
     if (!stage) throw new HttpError(400, "Etapa inicial do funil não encontrada.");
 
-    const campaignId = await this.resolveCampaignId(user.tenantId, dto);
-    const origin = await this.resolveSaleOrigin(user.tenantId, dto, null);
+    const campaignId = kind === "billing" ? null : await this.resolveCampaignId(user.tenantId, dto);
+    const origin = kind === "billing" ? null : await this.resolveSaleOrigin(user.tenantId, dto, null);
 
     const deal = await this.prisma.deal.create({
       data: {
@@ -233,7 +242,7 @@ class SalesFunnelService {
       );
     }
 
-    const pipeline = await this.ensureDefaultPipeline(user.tenantId);
+    const pipeline = await this.pipelineById(deal.pipelineId);
     const targetStage = pipeline.stages.find((stage) => stage.id === dto.stageId);
     if (!targetStage) throw new HttpError(400, "Etapa de destino inválida.");
 
@@ -403,7 +412,7 @@ class SalesFunnelService {
   async confirmPayment(user: ServerAuthUser, dealId: string, dto: Record<string, any>) {
     const deal = await this.requireDeal(user.tenantId, dealId);
     this.assertEditable(deal);
-    const pipeline = await this.ensureDefaultPipeline(user.tenantId);
+    const pipeline = await this.pipelineById(deal.pipelineId);
     const currentStage = pipeline.stages.find((stage) => stage.id === deal.stageId);
 
     const invoiceId = typeof dto.invoiceId === "string" && dto.invoiceId ? dto.invoiceId : undefined;
@@ -504,7 +513,7 @@ class SalesFunnelService {
       newValue: { reason },
     });
 
-    const pipeline = await this.ensureDefaultPipeline(user.tenantId);
+    const pipeline = await this.pipelineById(deal.pipelineId);
     const current = pipeline.stages.find((stage) => stage.id === deal.stageId);
     const activation = pipeline.stages.find((stage) => stage.code === SALES_FUNNEL_STAGE_CODES.ATIVACAO);
     if (current?.code === SALES_FUNNEL_STAGE_CODES.SUCESSO && activation) {
@@ -573,6 +582,45 @@ class SalesFunnelService {
         user: { select: { id: true, name: true, email: true } },
       },
       orderBy: [{ displayName: "asc" }, { user: { name: "asc" } }],
+    });
+  }
+
+  async ensurePipeline(tenantId: string, kind: FunnelBoardKind = "sales") {
+    if (kind !== "billing") return this.ensureDefaultPipeline(tenantId);
+    const existing = await this.prisma.pipeline.findFirst({
+      where: { tenantId, name: BILLING_COLLECTION_PIPELINE_NAME },
+      include: { stages: { orderBy: { position: "asc" } } },
+    });
+    if (existing && existing.stages.length > 0) {
+      await this.ensureStageCodes(existing.id, existing.stages);
+      return this.prisma.pipeline.findFirstOrThrow({
+        where: { id: existing.id },
+        include: { stages: { orderBy: { position: "asc" } } },
+      });
+    }
+    return this.prisma.pipeline.create({
+      data: {
+        tenantId,
+        name: BILLING_COLLECTION_PIPELINE_NAME,
+        isDefault: false,
+        stages: {
+          create: SALES_FUNNEL_STAGES.map((stage) => ({
+            tenantId,
+            name: stage.name,
+            code: stage.code,
+            position: stage.position,
+            color: stage.color,
+          })),
+        },
+      },
+      include: { stages: { orderBy: { position: "asc" } } },
+    });
+  }
+
+  private pipelineById(pipelineId: string) {
+    return this.prisma.pipeline.findFirstOrThrow({
+      where: { id: pipelineId },
+      include: { stages: { orderBy: { position: "asc" } } },
     });
   }
 
@@ -673,9 +721,9 @@ class SalesFunnelService {
 
   private async assertCanEnterSuccess(
     tenantId: string,
-    deal: { id: string; customerId: string | null; stageId: string },
+    deal: { id: string; customerId: string | null; stageId: string; pipelineId: string },
   ) {
-    const pipeline = await this.ensureDefaultPipeline(tenantId);
+    const pipeline = await this.pipelineById(deal.pipelineId);
     const current = pipeline.stages.find((stage) => stage.id === deal.stageId);
     const confirmation = await this.findActiveConfirmation(tenantId, deal.id);
     let invoiceOk = false;
@@ -911,9 +959,12 @@ class SalesFunnelMetricsService {
   async getMetrics(tenantId: string, query: Record<string, any>) {
     const createdFrom = query.createdFrom ? new Date(query.createdFrom) : undefined;
     const createdTo = query.createdTo ? new Date(query.createdTo) : undefined;
+    const funnel = createSalesFunnelService();
+    const pipeline = await funnel.ensurePipeline(tenantId, parseFunnelBoardKind(query.board));
 
     const baseWhere: Prisma.DealWhereInput = {
       tenantId,
+      pipelineId: pipeline.id,
       archivedAt: null,
       ...(createdFrom || createdTo
         ? {
@@ -959,7 +1010,7 @@ class SalesFunnelMetricsService {
       ]);
 
     const stages = await this.prisma.pipelineStage.findMany({
-      where: { tenantId },
+      where: { tenantId, pipelineId: pipeline.id },
       select: { id: true, code: true, name: true, position: true },
       orderBy: { position: "asc" },
     });
