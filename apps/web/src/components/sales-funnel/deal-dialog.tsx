@@ -19,12 +19,14 @@ import { CampaignSelect } from "@/components/campaigns/campaign-select";
 import { SaleOriginSelect } from "@/components/campaigns/sale-origin-select";
 import { useAuth } from "@/components/auth-provider";
 import { CAMPAIGN_STATUS_LABELS } from "@/lib/campaigns";
+import { BILLING_COLLECTION_STAGES } from "@/lib/billing-collection.constants";
 import {
   commercialAttributionPayload,
   funnelBoardCopy,
   showsCommercialAttribution,
   type FunnelBoardKind,
 } from "@/lib/funnel-board-kind";
+import { useResolvedFunnelBoardKind } from "@/lib/use-funnel-board-kind";
 
 export type DealFormValues = {
   title: string;
@@ -46,7 +48,7 @@ export type DealFormValues = {
   saleOriginId: string;
 };
 
-export const emptyDealForm = (stageCode?: string): DealFormValues => ({
+export const emptyDealForm = (stageCode?: string, kind: FunnelBoardKind = "sales"): DealFormValues => ({
   title: "",
   phone: "",
   email: "",
@@ -61,7 +63,7 @@ export const emptyDealForm = (stageCode?: string): DealFormValues => ({
   nextAction: "",
   nextActionAt: "",
   notes: "",
-  stageCode: stageCode ?? SALES_FUNNEL_STAGES[0].code,
+  stageCode: stageCode ?? (kind === "billing" ? BILLING_COLLECTION_STAGES[0].code : SALES_FUNNEL_STAGES[0].code),
   campaignId: "",
   saleOriginId: "",
 });
@@ -128,7 +130,7 @@ type DealFormDialogProps = {
 export function DealFormDialog({
   open,
   mode,
-  kind = "sales",
+  kind,
   initialDeal,
   members,
   defaultStageCode,
@@ -138,22 +140,27 @@ export function DealFormDialog({
   onSubmit,
 }: DealFormDialogProps) {
   const { token } = useAuth();
-  const copy = funnelBoardCopy(kind);
-  const commercialFields = showsCommercialAttribution(kind);
+  const resolvedKind = useResolvedFunnelBoardKind(kind);
+  const copy = funnelBoardCopy(resolvedKind);
+  const commercialFields = showsCommercialAttribution(resolvedKind);
+  const stageOptions =
+    resolvedKind === "billing"
+      ? BILLING_COLLECTION_STAGES
+      : SALES_FUNNEL_STAGES.filter((stage) => stage.code !== SALES_FUNNEL_STAGE_CODES.SUCESSO);
   const [form, setForm] = useState<DealFormValues>(
-    emptyDealForm(defaultStageCode ?? initialDeal?.stage.code ?? undefined),
+    emptyDealForm(defaultStageCode ?? initialDeal?.stage.code ?? undefined, resolvedKind),
   );
 
   useEffect(() => {
     if (!open) return;
     setForm(
-      initialDeal ? toFormValues(initialDeal) : emptyDealForm(defaultStageCode),
+      initialDeal ? toFormValues(initialDeal) : emptyDealForm(defaultStageCode, resolvedKind),
     );
-  }, [open, initialDeal, defaultStageCode]);
+  }, [open, initialDeal, defaultStageCode, resolvedKind]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    await onSubmit(toPayload(form, kind), initialDeal?.version);
+    await onSubmit(toPayload(form, resolvedKind), initialDeal?.version);
   }
 
   return (
@@ -318,7 +325,7 @@ export function DealFormDialog({
                   value={form.stageCode}
                   onChange={(event) => setForm({ ...form, stageCode: event.target.value })}
                 >
-                  {SALES_FUNNEL_STAGES.filter((stage) => stage.code !== SALES_FUNNEL_STAGE_CODES.SUCESSO).map((stage) => (
+                  {stageOptions.map((stage) => (
                     <option key={stage.code} value={stage.code}>
                       {stage.name}
                     </option>
@@ -390,7 +397,7 @@ type DealDetailDialogProps = {
 
 export function DealDetailDialog({
   open,
-  kind = "sales",
+  kind,
   deal,
   loading = false,
   onClose,
@@ -401,6 +408,7 @@ export function DealDetailDialog({
   paymentError = "",
   paymentSaving = false,
 }: DealDetailDialogProps) {
+  const resolvedKind = useResolvedFunnelBoardKind(kind);
   const [amount, setAmount] = useState("");
   const [paidAt, setPaidAt] = useState("");
   const [reference, setReference] = useState("");
@@ -422,7 +430,7 @@ export function DealDetailDialog({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{deal?.title ?? funnelBoardCopy(kind).detailFallback}</DialogTitle>
+          <DialogTitle>{deal?.title ?? funnelBoardCopy(resolvedKind).detailFallback}</DialogTitle>
           <DialogDescription>
             {deal ? ownerLabel(deal) : "Carregando informações..."}
           </DialogDescription>
@@ -438,10 +446,10 @@ export function DealDetailDialog({
               <p><span className="text-slate-500">Telefone:</span> {deal.phone ?? "—"}</p>
               <p><span className="text-slate-500">E-mail:</span> {deal.email ?? "—"}</p>
               <p>
-                <span className="text-slate-500">{kind === "billing" ? "Meio de entrada" : "Origem"}:</span>{" "}
+                <span className="text-slate-500">{resolvedKind === "billing" ? "Meio de entrada" : "Origem"}:</span>{" "}
                 {deal.entrySource ?? "—"}
               </p>
-              {showsCommercialAttribution(kind) ? (
+              {showsCommercialAttribution(resolvedKind) ? (
                 <p>
                   <span className="text-slate-500">Campanha:</span>{" "}
                   {deal.campaign

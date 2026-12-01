@@ -7,6 +7,7 @@ import {
   SALES_FUNNEL_STAGE_CODES,
 } from "../../../../shared/sales-funnel.constants";
 import { isQualifyingPaidInvoice, successEntryBlockers } from "../lib/payment-qualification";
+import { BILLING_COLLECTION_STAGES } from "../lib/billing-collection.constants";
 import {
   BILLING_COLLECTION_PIPELINE_NAME,
   parseFunnelBoardKind,
@@ -592,7 +593,7 @@ class SalesFunnelService {
       include: { stages: { orderBy: { position: "asc" } } },
     });
     if (existing && existing.stages.length > 0) {
-      await this.ensureStageCodes(existing.id, existing.stages);
+      await this.ensureStageCodes(existing.id, existing.stages, BILLING_COLLECTION_STAGES);
       return this.prisma.pipeline.findFirstOrThrow({
         where: { id: existing.id },
         include: { stages: { orderBy: { position: "asc" } } },
@@ -604,7 +605,7 @@ class SalesFunnelService {
         name: BILLING_COLLECTION_PIPELINE_NAME,
         isDefault: false,
         stages: {
-          create: SALES_FUNNEL_STAGES.map((stage) => ({
+          create: BILLING_COLLECTION_STAGES.map((stage) => ({
             tenantId,
             name: stage.name,
             code: stage.code,
@@ -631,7 +632,7 @@ class SalesFunnelService {
     });
 
     if (existing && existing.stages.length > 0) {
-      await this.ensureStageCodes(existing.id, existing.stages);
+      await this.ensureStageCodes(existing.id, existing.stages, SALES_FUNNEL_STAGES);
       return this.prisma.pipeline.findFirstOrThrow({
         where: { id: existing.id },
         include: { stages: { orderBy: { position: "asc" } } },
@@ -660,6 +661,7 @@ class SalesFunnelService {
   private async ensureStageCodes(
     pipelineId: string,
     stages: Array<{ id: string; tenantId?: string; code: string | null; name: string; position: number }>,
+    definitions: ReadonlyArray<{ code: string; name: string; position: number; color: string }> = SALES_FUNNEL_STAGES,
   ) {
     const owned = [...stages];
     const tenantId = owned[0]
@@ -668,7 +670,7 @@ class SalesFunnelService {
       : (await this.prisma.pipeline.findUnique({ where: { id: pipelineId }, select: { tenantId: true } }))?.tenantId;
     if (!tenantId) return;
 
-    for (const definition of SALES_FUNNEL_STAGES) {
+    for (const definition of definitions) {
       const stage =
         owned.find((item) => item.code === definition.code) ??
         owned.find((item) => item.name === definition.name);

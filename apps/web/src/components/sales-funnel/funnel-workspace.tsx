@@ -373,7 +373,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ViewTabs view={view} onChange={setView} />
+          {kind === "sales" ? <ViewTabs view={view} onChange={setView} /> : null}
           <Badge variant="blue">{copy.badgeLabel(totalDeals)}</Badge>
           <Button onClick={() => openCreate()}>
             <Plus size={16} />
@@ -383,6 +383,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
       </div>
 
       <FiltersBar
+        compact={kind === "billing"}
         filters={filters}
         members={members}
         onChange={setFilters}
@@ -403,9 +404,9 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "Abertas", value: String(metrics.totals.open) },
-            { label: "Ativadas", value: String(metrics.totals.activatedInPeriod) },
-            { label: "Sucessos", value: String(metrics.totals.successInPeriod ?? 0) },
-            { label: "Conversão em ativação", value: formatPercent(metrics.totals.overallConversionRate) === "—" ? "sem base" : formatPercent(metrics.totals.overallConversionRate) },
+            { label: "Ativadas", value: kind === "billing" ? "Indisponível" : String(metrics.totals.activatedInPeriod) },
+            { label: "Sucessos", value: kind === "billing" ? "Indisponível" : String(metrics.totals.successInPeriod ?? 0) },
+            { label: "Conversão em ativação", value: kind === "billing" ? "Indisponível" : formatPercent(metrics.totals.overallConversionRate) === "—" ? "sem base" : formatPercent(metrics.totals.overallConversionRate) },
             { label: "Valor estimado", value: formatCurrency(metrics.totals.estimatedValueCents) },
           ].map((item) => (
             <div

@@ -20,14 +20,17 @@ describe("Régua de Cobranças vs Funil de Vendas", () => {
     const card = readFileSync(join(root, "src/components/sales-funnel/deal-card.tsx"), "utf8");
     const workspace = readFileSync(join(root, "src/components/sales-funnel/funnel-workspace.tsx"), "utf8");
     const service = readFileSync(join(root, "src/server/sales-funnel.ts"), "utf8");
-    assert.match(dialog, /showsCommercialAttribution\(kind\)/);
-    assert.match(dialog, /commercialAttributionPayload\(kind/);
+    assert.match(dialog, /useResolvedFunnelBoardKind/);
+    assert.match(dialog, /showsCommercialAttribution\(resolvedKind\)/);
+    assert.match(dialog, /commercialAttributionPayload\(/)
     assert.match(dialog, /copy\.nameLabel/);
-    assert.match(card, /showsCommercialAttribution\(kind\)/);
+    assert.match(dialog, /BILLING_COLLECTION_STAGES/);
+    assert.match(card, /showsCommercialAttribution\(resolvedKind\)/);
     assert.match(workspace, /kind=\{kind\}/);
     assert.match(workspace, /commercialFields \? async/);
     assert.match(service, /kind === "billing" \? null/);
     assert.match(service, /BILLING_COLLECTION_PIPELINE_NAME/);
+    assert.match(service, /BILLING_COLLECTION_STAGES/);
     assert.doesNotMatch(dialog, /Nome do potencial cliente/);
   });
 });

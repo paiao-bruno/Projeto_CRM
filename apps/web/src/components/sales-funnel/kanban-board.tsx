@@ -9,7 +9,9 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DealSummary, DealStage } from "@/lib/types";
 import { salesFunnelStageAccent } from "@/lib/sales-funnel-stage-surfaces";
+import { billingStageMeta } from "@/lib/billing-collection.constants";
 import { funnelBoardCopy, type FunnelBoardKind } from "@/lib/funnel-board-kind";
+import { useResolvedFunnelBoardKind } from "@/lib/use-funnel-board-kind";
 import { DealCard } from "./deal-card";
 
 type KanbanColumnProps = {
@@ -28,7 +30,7 @@ type KanbanColumnProps = {
 function KanbanColumn({
   stage,
   allStages,
-  kind = "sales",
+  kind,
   onCreateInStage,
   onOpenDeal,
   onMoveToStage,
@@ -37,7 +39,9 @@ function KanbanColumn({
   onChangeCampaign,
   campaignSavingId,
 }: KanbanColumnProps) {
-  const copy = funnelBoardCopy(kind);
+  const resolvedKind = useResolvedFunnelBoardKind(kind);
+  const copy = funnelBoardCopy(resolvedKind);
+  const stageHelp = billingStageMeta(stage.code, stage.name)?.description;
   const { setNodeRef, isOver } = useDroppable({
     id: stage.id,
     data: { type: "stage", stage },
@@ -64,6 +68,7 @@ function KanbanColumn({
       >
         <div>
           <h2 className="font-semibold text-white">{stage.name}</h2>
+          {stageHelp ? <p className="text-xs text-slate-500">{stageHelp}</p> : null}
           <p className="text-xs text-slate-500">{copy.columnCount(stage.count)}</p>
         </div>
         <Button
@@ -83,7 +88,7 @@ function KanbanColumn({
         <div className="flex-1 space-y-3 overflow-y-auto p-3">
           {stage.deals.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-slate-800 px-3 py-6 text-center text-sm text-slate-500">
-              Nenhuma oportunidade nesta etapa.
+              {copy.emptyColumn}
             </p>
           ) : (
             stage.deals.map((deal) => (
@@ -132,7 +137,7 @@ type KanbanBoardProps = {
 
 export function KanbanBoard({
   stages,
-  kind = "sales",
+  kind,
   onCreateInStage,
   onOpenDeal,
   onMoveToStage,

@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { CampaignSelect } from "@/components/campaigns/campaign-select";
 import { useAuth } from "@/components/auth-provider";
 import { showsCommercialAttribution, type FunnelBoardKind } from "@/lib/funnel-board-kind";
+import { useResolvedFunnelBoardKind } from "@/lib/use-funnel-board-kind";
 
 type DealCardProps = {
   deal: DealSummary;
@@ -36,7 +37,7 @@ type DealCardProps = {
 export function DealCard({
   deal,
   stages,
-  kind = "sales",
+  kind,
   onOpen,
   onMoveToStage,
   onMarkLost,
@@ -45,6 +46,7 @@ export function DealCard({
   campaignSaving = false,
   dragging = false,
 }: DealCardProps) {
+  const resolvedKind = useResolvedFunnelBoardKind(kind);
   const { token } = useAuth();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [localError, setLocalError] = useState("");
@@ -151,7 +153,7 @@ export function DealCard({
         ) : null}
       </div>
 
-      {showsCommercialAttribution(kind) ? (
+      {showsCommercialAttribution(resolvedKind) ? (
       <div
         className="mt-3"
         onPointerDown={(event) => event.stopPropagation()}

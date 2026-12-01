@@ -26,6 +26,7 @@ describe("isolamento da Régua de Cobranças", () => {
     const sales = funnelBoardCopy("sales");
     assert.equal(billing.nameLabel, "Nome do Cliente");
     assert.equal(billing.createTitle, "Nova cobrança");
+    assert.match(billing.formDescription, /não altera o funil de vendas/);
     assert.equal(sales.nameLabel, "Nome do potencial cliente");
     assert.equal(sales.createTitle, "Nova oportunidade");
     assert.notEqual(billing.nameLabel, sales.nameLabel);
