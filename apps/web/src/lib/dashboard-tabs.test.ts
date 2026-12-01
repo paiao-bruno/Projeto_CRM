@@ -38,5 +38,9 @@ describe("abas do Dashboard", () => {
     assert.match(cancellations, /âncora dos cartões/);
     const lock = readFileSync(join(root, "../../prisma/migrations/20261124140000_sgp_churn_running_lock/migration.sql"), "utf8");
     assert.match(lock, /SgpChurnSnapshot_tenantId_running_key/);
+    const churn = readFileSync(join(root, "src/server/dashboard-churn.ts"), "utf8");
+    assert.match(churn, /claimRunningDecision/);
+    assert.match(churn, /ownerPid: process\.pid/);
+    assert.match(churn, /P2002/);
   });
 });

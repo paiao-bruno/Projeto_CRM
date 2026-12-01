@@ -29,6 +29,41 @@ export function isStaleRunning(startedAt: Date, now: Date, limitMs = SGP_CHURN_S
   return now.getTime() - startedAt.getTime() > limitMs;
 }
 
+export function snapshotOwnerPid(metadata: unknown): number | null {
+  const row = metadata && typeof metadata === "object" && !Array.isArray(metadata) ? (metadata as Record<string, unknown>) : {};
+  const pid = row.ownerPid;
+  return typeof pid === "number" && Number.isInteger(pid) && pid > 0 ? pid : null;
+}
+
+export function isProcessAlive(pid: number) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** RUNNING órfão (processo morto) ou acima do timeout deve ser liberado; RUNNING de processo vivo permanece. */
+export function shouldReapRunning(input: {
+  startedAt: Date;
+  now: Date;
+  ownerPid?: number | null;
+  processAlive?: (pid: number) => boolean;
+  staleMs?: number;
+}) {
+  if (isStaleRunning(input.startedAt, input.now, input.staleMs)) return true;
+  const pid = input.ownerPid;
+  if (typeof pid !== "number" || pid <= 0) return false;
+  return !(input.processAlive ?? isProcessAlive)(pid);
+}
+
+export function claimRunningDecision(hasRunning: boolean, reap: boolean) {
+  if (!hasRunning) return "create" as const;
+  if (reap) return "reap_then_create" as const;
+  return "busy" as const;
+}
+
 export function canPublishSnapshot(jobCredentialVersion: number, currentCredentialVersion: number, jobHost: string, currentHost: string) {
   return jobCredentialVersion === currentCredentialVersion && jobHost === currentHost;
 }

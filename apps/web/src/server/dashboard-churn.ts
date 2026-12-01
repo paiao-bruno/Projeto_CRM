@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import {
   CHURN_HORIZONS,
   activeServiceContracts,
@@ -29,13 +30,15 @@ import {
 import {
   allSgpCandidatesDenied,
   canPublishSnapshot,
+  claimRunningDecision,
   isFreshSnapshot,
-  isStaleRunning,
   latestDate,
   lifecycleFromState,
   nextChurnAttemptAt,
+  shouldReapRunning,
   shouldSkipDeniedAuth,
   snapshotMatchesOrigin,
+  snapshotOwnerPid,
   SGP_CHURN_REFRESH_MS,
   SGP_CHURN_RETRY_MS,
 } from "../lib/sgp-churn-lifecycle";
@@ -487,6 +490,23 @@ export class DashboardChurnService {
   }
 
   private async claimRunning(tenantId: string, runtime: SgpChurnRuntime, now: Date, trigger: "auto" | "manual") {
+    const existing = await this.prisma.sgpChurnSnapshot.findFirst({
+      where: { tenantId, status: "RUNNING" },
+      orderBy: { startedAt: "asc" },
+    });
+    const decision = claimRunningDecision(
+      Boolean(existing),
+      existing
+        ? shouldReapRunning({ startedAt: existing.startedAt, now, ownerPid: snapshotOwnerPid(existing.metadata) })
+        : false,
+    );
+    if (decision === "busy") return null;
+    if (decision === "reap_then_create" && existing) {
+      await this.prisma.sgpChurnSnapshot.update({
+        where: { id: existing.id },
+        data: { status: "FAILED", coverage: "Execução interrompida.", finishedAt: now, errorMessage: "orphaned" },
+      });
+    }
     try {
       return await this.prisma.sgpChurnSnapshot.create({
         data: {
@@ -501,11 +521,13 @@ export class DashboardChurnService {
             apiHost: runtime.apiHost,
             integrationId: runtime.integrationId,
             trigger,
+            ownerPid: process.pid,
           },
         },
       });
-    } catch {
-      return null;
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return null;
+      throw error;
     }
   }
 
@@ -560,7 +582,7 @@ export class DashboardChurnService {
   private async reapStaleRunning(tenantId: string, now: Date) {
     const running = await this.prisma.sgpChurnSnapshot.findMany({ where: { tenantId, status: "RUNNING" } });
     for (const row of running) {
-      if (isStaleRunning(row.startedAt, now)) {
+      if (shouldReapRunning({ startedAt: row.startedAt, now, ownerPid: snapshotOwnerPid(row.metadata) })) {
         await this.prisma.sgpChurnSnapshot.update({
           where: { id: row.id },
           data: { status: "FAILED", coverage: "Execução interrompida.", finishedAt: now, errorMessage: "timeout" },

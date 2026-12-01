@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   allSgpCandidatesDenied,
   canPublishSnapshot,
+  claimRunningDecision,
   churnJobDecision,
   churnPollIntervalMs,
   displayCancellations,
@@ -16,7 +17,9 @@ import {
   preferFresherPayload,
   rankSgpChurnCandidates,
   shouldPollChurnLifecycle,
+  shouldReapRunning,
   shouldSkipDeniedAuth,
+  snapshotOwnerPid,
 } from "./sgp-churn-lifecycle";
 import { assertSgpClientesPayload } from "./sgp-list-payload";
 
@@ -130,6 +133,30 @@ describe("ciclo automático de cancelamentos", () => {
     assert.equal(extraTickDue(0, Date.parse("2026-11-26T13:00:00.000Z"), 60_000), true);
     assert.equal(churnJobDecision({ force: false, hasFreshComplete: true, skipDeniedAuth: false, coolingFailed: false }), "fresh");
     assert.equal(churnJobDecision({ force: false, hasFreshComplete: false, skipDeniedAuth: false, coolingFailed: false }), "start");
+    assert.equal(snapshotOwnerPid({ ownerPid: 14324 }), 14324);
+    assert.equal(snapshotOwnerPid({ ownerPid: "x" }), null);
+    const lockNow = new Date("2026-12-01T18:00:00.000Z");
+    assert.equal(
+      shouldReapRunning({
+        startedAt: new Date("2026-12-01T17:59:00.000Z"),
+        now: lockNow,
+        ownerPid: 99,
+        processAlive: () => true,
+      }),
+      false,
+    );
+    assert.equal(
+      shouldReapRunning({
+        startedAt: new Date("2026-12-01T17:59:00.000Z"),
+        now: lockNow,
+        ownerPid: 99,
+        processAlive: () => false,
+      }),
+      true,
+    );
+    assert.equal(claimRunningDecision(true, false), "busy");
+    assert.equal(claimRunningDecision(true, true), "reap_then_create");
+    assert.equal(claimRunningDecision(false, false), "create");
     assert.equal(
       nextChurnAttemptAt({
         lifecycle: "stale",
