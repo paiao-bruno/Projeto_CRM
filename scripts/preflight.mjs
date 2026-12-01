@@ -144,8 +144,32 @@ export async function runPreflight(options = {}) {
     await checkDatabaseOptional();
   }
 
+  if (options.checkHttpPort) {
+    await assertDevPortFree(options.checkHttpPort);
+  }
+
   console.log("[preflight] Ambiente OK para dev:web:funnel.");
   return { repoRoot: REPO_ROOT, packageName: pkg.name };
+}
+
+export async function assertDevPortFree(port = 3000) {
+  const inUse = await new Promise((resolve) => {
+    const server = net.createServer();
+    server.once("error", (err) => resolve(err && err.code === "EADDRINUSE"));
+    server.once("listening", () => {
+      server.close(() => resolve(false));
+    });
+    server.listen(port, "0.0.0.0");
+  });
+  if (!inUse) return;
+  fail(`A porta ${port} já está em uso (EADDRINUSE).`, [
+    "O CRM pode já estar no ar: abra http://localhost:3000 — não inicie um segundo npm run dev.",
+    "Se a página não abrir, no PowerShell (na pasta do projeto):",
+    `  Get-NetTCPConnection -LocalPort ${port} -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`,
+    "Confirme que a porta ficou livre:",
+    `  Get-NetTCPConnection -LocalPort ${port} -ErrorAction SilentlyContinue`,
+    "Depois rode uma vez só: npm run dev",
+  ]);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

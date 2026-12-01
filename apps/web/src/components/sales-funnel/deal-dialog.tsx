@@ -19,6 +19,14 @@ import { CampaignSelect } from "@/components/campaigns/campaign-select";
 import { SaleOriginSelect } from "@/components/campaigns/sale-origin-select";
 import { useAuth } from "@/components/auth-provider";
 import { CAMPAIGN_STATUS_LABELS } from "@/lib/campaigns";
+import { BILLING_COLLECTION_STAGES } from "@/lib/billing-collection.constants";
+import {
+  commercialAttributionPayload,
+  funnelBoardCopy,
+  showsCommercialAttribution,
+  type FunnelBoardKind,
+} from "@/lib/funnel-board-kind";
+import { useResolvedFunnelBoardKind } from "@/lib/use-funnel-board-kind";
 
 export type DealFormValues = {
   title: string;
@@ -40,7 +48,7 @@ export type DealFormValues = {
   saleOriginId: string;
 };
 
-export const emptyDealForm = (stageCode?: string): DealFormValues => ({
+export const emptyDealForm = (stageCode?: string, kind: FunnelBoardKind = "sales"): DealFormValues => ({
   title: "",
   phone: "",
   email: "",
@@ -55,7 +63,7 @@ export const emptyDealForm = (stageCode?: string): DealFormValues => ({
   nextAction: "",
   nextActionAt: "",
   notes: "",
-  stageCode: stageCode ?? SALES_FUNNEL_STAGES[0].code,
+  stageCode: stageCode ?? (kind === "billing" ? BILLING_COLLECTION_STAGES[0].code : SALES_FUNNEL_STAGES[0].code),
   campaignId: "",
   saleOriginId: "",
 });
@@ -82,7 +90,7 @@ function toFormValues(deal: DealSummary): DealFormValues {
   };
 }
 
-function toPayload(form: DealFormValues) {
+function toPayload(form: DealFormValues, kind: FunnelBoardKind = "sales") {
   return {
     title: form.title,
     phone: form.phone || undefined,
@@ -101,14 +109,15 @@ function toPayload(form: DealFormValues) {
     nextActionAt: form.nextActionAt ? new Date(form.nextActionAt).toISOString() : undefined,
     notes: form.notes || undefined,
     stageCode: form.stageCode,
-    campaignId: form.campaignId || null,
-    saleOriginId: form.saleOriginId || null,
+    ...(kind === "billing" ? { board: "billing" as const } : {}),
+    ...commercialAttributionPayload(kind, form.campaignId, form.saleOriginId),
   };
 }
 
 type DealFormDialogProps = {
   open: boolean;
   mode: "create" | "edit";
+  kind?: FunnelBoardKind;
   initialDeal?: DealSummary | null;
   members: TenantMemberSummary[];
   defaultStageCode?: string;
@@ -121,6 +130,7 @@ type DealFormDialogProps = {
 export function DealFormDialog({
   open,
   mode,
+  kind,
   initialDeal,
   members,
   defaultStageCode,
@@ -130,20 +140,27 @@ export function DealFormDialog({
   onSubmit,
 }: DealFormDialogProps) {
   const { token } = useAuth();
+  const resolvedKind = useResolvedFunnelBoardKind(kind);
+  const copy = funnelBoardCopy(resolvedKind);
+  const commercialFields = showsCommercialAttribution(resolvedKind);
+  const stageOptions =
+    resolvedKind === "billing"
+      ? BILLING_COLLECTION_STAGES
+      : SALES_FUNNEL_STAGES.filter((stage) => stage.code !== SALES_FUNNEL_STAGE_CODES.SUCESSO);
   const [form, setForm] = useState<DealFormValues>(
-    emptyDealForm(defaultStageCode ?? initialDeal?.stage.code ?? undefined),
+    emptyDealForm(defaultStageCode ?? initialDeal?.stage.code ?? undefined, resolvedKind),
   );
 
   useEffect(() => {
     if (!open) return;
     setForm(
-      initialDeal ? toFormValues(initialDeal) : emptyDealForm(defaultStageCode),
+      initialDeal ? toFormValues(initialDeal) : emptyDealForm(defaultStageCode, resolvedKind),
     );
-  }, [open, initialDeal, defaultStageCode]);
+  }, [open, initialDeal, defaultStageCode, resolvedKind]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    await onSubmit(toPayload(form), initialDeal?.version);
+    await onSubmit(toPayload(form, resolvedKind), initialDeal?.version);
   }
 
   return (
@@ -151,20 +168,21 @@ export function DealFormDialog({
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>
-            {mode === "create" ? "Nova oportunidade" : "Editar oportunidade"}
+            {mode === "create" ? copy.createTitle : copy.editTitle}
           </DialogTitle>
           <DialogDescription>
-            Cadastre manualmente os dados do potencial cliente e acompanhe no funil.
+            {copy.formDescription}
           </DialogDescription>
         </DialogHeader>
 
         <form className="space-y-4 p-6 pt-0" onSubmit={handleSubmit}>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="md:col-span-2">
-              <Label htmlFor="title">Nome do potencial cliente</Label>
+              <Label htmlFor="title">{copy.nameLabel}</Label>
               <Input
                 id="title"
                 required
+                aria-label={copy.nameLabel}
                 value={form.title}
                 onChange={(event) => setForm({ ...form, title: event.target.value })}
               />
@@ -202,32 +220,36 @@ export function DealFormDialog({
                 onChange={(event) => setForm({ ...form, entrySource: event.target.value })}
               />
             </div>
-            <div>
-              <Label htmlFor="campaignId">Campanha</Label>
-              <CampaignSelect
-                token={token}
-                id="campaignId"
-                value={form.campaignId}
-                selected={initialDeal?.campaign ?? null}
-                onChange={(campaignId) => setForm({ ...form, campaignId })}
-              />
-            </div>
-            <div>
-              <Label htmlFor="saleOriginId">Origem de venda</Label>
-              <SaleOriginSelect
-                token={token}
-                id="saleOriginId"
-                value={form.saleOriginId}
-                selected={initialDeal?.saleOrigin ?? null}
-                onChange={(saleOriginId, origin) =>
-                  setForm({
-                    ...form,
-                    saleOriginId,
-                    entrySource: origin ? origin.name : form.entrySource,
-                  })
-                }
-              />
-            </div>
+            {commercialFields ? (
+              <div>
+                <Label htmlFor="campaignId">Campanha</Label>
+                <CampaignSelect
+                  token={token}
+                  id="campaignId"
+                  value={form.campaignId}
+                  selected={initialDeal?.campaign ?? null}
+                  onChange={(campaignId) => setForm({ ...form, campaignId })}
+                />
+              </div>
+            ) : null}
+            {commercialFields ? (
+              <div>
+                <Label htmlFor="saleOriginId">Origem de venda</Label>
+                <SaleOriginSelect
+                  token={token}
+                  id="saleOriginId"
+                  value={form.saleOriginId}
+                  selected={initialDeal?.saleOrigin ?? null}
+                  onChange={(saleOriginId, origin) =>
+                    setForm({
+                      ...form,
+                      saleOriginId,
+                      entrySource: origin ? origin.name : form.entrySource,
+                    })
+                  }
+                />
+              </div>
+            ) : null}
             <div>
               <Label htmlFor="contactType">Tipo de contato</Label>
               <Input
@@ -303,7 +325,7 @@ export function DealFormDialog({
                   value={form.stageCode}
                   onChange={(event) => setForm({ ...form, stageCode: event.target.value })}
                 >
-                  {SALES_FUNNEL_STAGES.filter((stage) => stage.code !== SALES_FUNNEL_STAGE_CODES.SUCESSO).map((stage) => (
+                  {stageOptions.map((stage) => (
                     <option key={stage.code} value={stage.code}>
                       {stage.name}
                     </option>
@@ -345,7 +367,7 @@ export function DealFormDialog({
               Cancelar
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? "Salvando..." : mode === "create" ? "Criar oportunidade" : "Salvar alterações"}
+              {saving ? "Salvando..." : mode === "create" ? copy.createSubmit : copy.saveSubmit}
             </Button>
           </div>
         </form>
@@ -356,6 +378,7 @@ export function DealFormDialog({
 
 type DealDetailDialogProps = {
   open: boolean;
+  kind?: FunnelBoardKind;
   deal: DealDetail | null;
   loading?: boolean;
   onClose: () => void;
@@ -374,6 +397,7 @@ type DealDetailDialogProps = {
 
 export function DealDetailDialog({
   open,
+  kind,
   deal,
   loading = false,
   onClose,
@@ -384,6 +408,7 @@ export function DealDetailDialog({
   paymentError = "",
   paymentSaving = false,
 }: DealDetailDialogProps) {
+  const resolvedKind = useResolvedFunnelBoardKind(kind);
   const [amount, setAmount] = useState("");
   const [paidAt, setPaidAt] = useState("");
   const [reference, setReference] = useState("");
@@ -405,7 +430,7 @@ export function DealDetailDialog({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{deal?.title ?? "Detalhes da oportunidade"}</DialogTitle>
+          <DialogTitle>{deal?.title ?? funnelBoardCopy(resolvedKind).detailFallback}</DialogTitle>
           <DialogDescription>
             {deal ? ownerLabel(deal) : "Carregando informações..."}
           </DialogDescription>
@@ -420,13 +445,18 @@ export function DealDetailDialog({
               <p><span className="text-slate-500">Prioridade:</span> {priorityLabels[deal.priority]}</p>
               <p><span className="text-slate-500">Telefone:</span> {deal.phone ?? "—"}</p>
               <p><span className="text-slate-500">E-mail:</span> {deal.email ?? "—"}</p>
-              <p><span className="text-slate-500">Origem:</span> {deal.entrySource ?? "—"}</p>
               <p>
-                <span className="text-slate-500">Campanha:</span>{" "}
-                {deal.campaign
-                  ? `${deal.campaign.name} (${CAMPAIGN_STATUS_LABELS[deal.campaign.status as keyof typeof CAMPAIGN_STATUS_LABELS] ?? deal.campaign.status})`
-                  : "Sem campanha"}
+                <span className="text-slate-500">{resolvedKind === "billing" ? "Meio de entrada" : "Origem"}:</span>{" "}
+                {deal.entrySource ?? "—"}
               </p>
+              {showsCommercialAttribution(resolvedKind) ? (
+                <p>
+                  <span className="text-slate-500">Campanha:</span>{" "}
+                  {deal.campaign
+                    ? `${deal.campaign.name} (${CAMPAIGN_STATUS_LABELS[deal.campaign.status as keyof typeof CAMPAIGN_STATUS_LABELS] ?? deal.campaign.status})`
+                    : "Sem campanha"}
+                </p>
+              ) : null}
               <p><span className="text-slate-500">Tipo de cliente:</span> {deal.clientType ?? "—"}</p>
               <p><span className="text-slate-500">Cidade:</span> {deal.city ?? "—"}</p>
               <p><span className="text-slate-500">Bairro:</span> {deal.neighborhood ?? "—"}</p>

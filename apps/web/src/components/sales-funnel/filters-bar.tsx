@@ -14,6 +14,8 @@ type FiltersBarProps = {
   onChange: (filters: SalesFunnelFilters) => void;
   onRefresh: () => void;
   loading?: boolean;
+  /** Régua: só perdidas/arquivadas, como no quadro de cobrança. */
+  compact?: boolean;
 };
 
 export function FiltersBar({
@@ -22,6 +24,7 @@ export function FiltersBar({
   onChange,
   onRefresh,
   loading = false,
+  compact = false,
 }: FiltersBarProps) {
   function update<K extends keyof SalesFunnelFilters>(key: K, value: SalesFunnelFilters[K]) {
     onChange({ ...filters, [key]: value });
@@ -34,6 +37,29 @@ export function FiltersBar({
   const hasFilters = Object.values(filters).some(
     (value) => value !== undefined && value !== "" && value !== false,
   );
+
+  if (compact) {
+    return (
+      <div className="flex flex-wrap gap-4 text-sm text-slate-400">
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={Boolean(filters.includeLost)}
+            onChange={(event) => update("includeLost", event.target.checked || undefined)}
+          />
+          Incluir perdidas
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={Boolean(filters.includeArchived)}
+            onChange={(event) => update("includeArchived", event.target.checked || undefined)}
+          />
+          Incluir arquivadas
+        </label>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 rounded-3xl border border-slate-800 bg-slate-950/50 p-4">

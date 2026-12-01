@@ -8,7 +8,7 @@ import { syncWebOnlyEnv } from "./sync-web-only-env.mjs";
 import { killTree, runStep, spawnManaged } from "./lib/proc.mjs";
 
 process.chdir(REPO_ROOT);
-await runPreflight({ skipDatabase: false });
+await runPreflight({ skipDatabase: false, checkHttpPort: 3000 });
 syncWebOnlyEnv();
 
 runStep("dev: Verificando banco", "node", ["scripts/ensure-db.mjs"]);

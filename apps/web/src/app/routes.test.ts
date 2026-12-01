@@ -15,6 +15,7 @@ describe("frontend routes", () => {
     assert.deepEqual(routes, [
       "ai-agents",
       "audit",
+      "billing-collection",
       "boards",
       "campaigns",
       "contracts",

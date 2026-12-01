@@ -20,6 +20,7 @@ import {
   Search,
   UserCog,
   ScrollText,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -45,6 +46,7 @@ const iconMap: Record<string, LucideIcon> = {
   Search,
   UserCog,
   ScrollText,
+  Wallet,
 };
 
 type Presence = "ONLINE" | "AWAY" | "OFFLINE";

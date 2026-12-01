@@ -53,7 +53,7 @@ describe("feature-flags", () => {
     const nav = buildNavItems(env);
     const hrefs = nav.map((item) => item.href);
 
-    for (const required of ["/dashboard", "/integrations", "/inbox", "/sales-funnel", "/customers", "/contracts", "/invoices", "/campaigns", "/ai-agents"]) {
+    for (const required of ["/dashboard", "/integrations", "/inbox", "/sales-funnel", "/billing-collection", "/customers", "/contracts", "/invoices", "/campaigns", "/ai-agents"]) {
       assert.ok(hrefs.includes(required), `missing ${required}`);
     }
     const invoices = hrefs.indexOf("/invoices");
@@ -97,7 +97,7 @@ describe("feature-flags", () => {
     const agent = buildNavItems({}, ["chat.read", "chat.reply"]).map((item) => item.href);
     assert.deepEqual(agent, ["/inbox", "/boards"]);
     const admin = buildNavItems({}, ["dashboard.read", "chat.read", "customers.manage", "sales_funnel.read", "ai_agents.manage", "crm.manage"]).map((item) => item.href);
-    assert.deepEqual(admin, ["/dashboard", "/inbox", "/sales-funnel", "/customers", "/contracts", "/invoices", "/campaigns", "/ai-agents", "/integrations", "/boards"]);
+    assert.deepEqual(admin, ["/dashboard", "/inbox", "/sales-funnel", "/billing-collection", "/customers", "/contracts", "/invoices", "/campaigns", "/ai-agents", "/integrations", "/boards"]);
   });
 
   it("destino padrão após login respeita permissões", () => {
