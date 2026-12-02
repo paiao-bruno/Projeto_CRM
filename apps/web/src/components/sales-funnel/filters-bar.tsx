@@ -82,7 +82,7 @@ export function FiltersBar({
           <Label htmlFor="stageCode">Etapa</Label>
           <select
             id="stageCode"
-            className="h-11 min-w-40 rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100"
+            className="h-11 min-w-40 rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
             value={filters.stageCode ?? ""}
             onChange={(event) => update("stageCode", event.target.value || undefined)}
           >
@@ -99,7 +99,7 @@ export function FiltersBar({
           <Label htmlFor="ownerMemberId">Responsável</Label>
           <select
             id="ownerMemberId"
-            className="h-11 min-w-44 rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100"
+            className="h-11 min-w-44 rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
             value={filters.ownerMemberId ?? ""}
             onChange={(event) => update("ownerMemberId", event.target.value || undefined)}
           >
@@ -116,7 +116,7 @@ export function FiltersBar({
           <Label htmlFor="priority">Prioridade</Label>
           <select
             id="priority"
-            className="h-11 min-w-36 rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100"
+            className="h-11 min-w-36 rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
             value={filters.priority ?? ""}
             onChange={(event) =>
               update("priority", (event.target.value || undefined) as DealPriority | undefined)

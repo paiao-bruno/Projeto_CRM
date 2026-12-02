@@ -102,13 +102,13 @@ export function CampaignSelect({
         onChange={(event) => setSearch(event.target.value)}
         placeholder="Pesquisar campanhas"
         aria-label="Pesquisar campanhas"
-        className="h-9 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100"
+        className="h-9 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
         disabled={disabled || !token}
       />
       <select
         id={id}
         aria-label="Campanha"
-        className="h-11 w-full max-w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100"
+        className="h-11 w-full max-w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
         value={value}
         disabled={disabled || !token || loading}
         onChange={(event) => {

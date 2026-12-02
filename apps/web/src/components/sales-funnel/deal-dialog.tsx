@@ -278,7 +278,7 @@ export function DealFormDialog({
               <Label htmlFor="ownerMemberId">Responsável</Label>
               <select
                 id="ownerMemberId"
-                className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100"
+                className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
                 value={form.ownerMemberId}
                 onChange={(event) => setForm({ ...form, ownerMemberId: event.target.value })}
               >
@@ -294,7 +294,7 @@ export function DealFormDialog({
               <Label htmlFor="priority">Prioridade</Label>
               <select
                 id="priority"
-                className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100"
+                className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
                 value={form.priority}
                 onChange={(event) =>
                   setForm({ ...form, priority: event.target.value as DealPriority })
@@ -321,7 +321,7 @@ export function DealFormDialog({
                 <Label htmlFor="stageCode">Etapa inicial</Label>
                 <select
                   id="stageCode"
-                  className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100"
+                  className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
                   value={form.stageCode}
                   onChange={(event) => setForm({ ...form, stageCode: event.target.value })}
                 >

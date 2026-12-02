@@ -78,6 +78,47 @@ textarea {
   box-shadow: 0 8px 24px rgba(8, 28, 47, 0.45);
 }
 
+/*
+ * Texto marfim em controles escuros cujo `text-slate-100` / `text-amber-100|200`
+ * resolve para marinho (#102A43 / #2a2618) via @theme. Não aplicar em botões
+ * primários dourados (text-slate-950).
+ */
+.vx-readable-on-navy {
+  color: #F8F5E6;
+}
+
+select.vx-readable-on-navy option {
+  background-color: #102A43;
+  color: #F8F5E6;
+}
+
+input.vx-readable-on-navy[type="date"]::-webkit-datetime-edit,
+input.vx-readable-on-navy[type="datetime-local"]::-webkit-datetime-edit,
+input.vx-readable-on-navy[type="date"]::-webkit-datetime-edit-fields-wrapper,
+input.vx-readable-on-navy[type="datetime-local"]::-webkit-datetime-edit-fields-wrapper,
+input.vx-readable-on-navy[type="date"]::-webkit-datetime-edit-text,
+input.vx-readable-on-navy[type="datetime-local"]::-webkit-datetime-edit-text,
+input.vx-readable-on-navy[type="date"]::-webkit-datetime-edit-month-field,
+input.vx-readable-on-navy[type="datetime-local"]::-webkit-datetime-edit-month-field,
+input.vx-readable-on-navy[type="date"]::-webkit-datetime-edit-day-field,
+input.vx-readable-on-navy[type="datetime-local"]::-webkit-datetime-edit-day-field,
+input.vx-readable-on-navy[type="date"]::-webkit-datetime-edit-year-field,
+input.vx-readable-on-navy[type="datetime-local"]::-webkit-datetime-edit-year-field,
+input.vx-readable-on-navy[type="date"]::-webkit-datetime-edit-hour-field,
+input.vx-readable-on-navy[type="datetime-local"]::-webkit-datetime-edit-hour-field,
+input.vx-readable-on-navy[type="date"]::-webkit-datetime-edit-minute-field,
+input.vx-readable-on-navy[type="datetime-local"]::-webkit-datetime-edit-minute-field,
+input.vx-readable-on-navy[type="date"]::-webkit-datetime-edit-ampm-field,
+input.vx-readable-on-navy[type="datetime-local"]::-webkit-datetime-edit-ampm-field {
+  color: #F8F5E6;
+}
+
+input.vx-readable-on-navy:-webkit-autofill,
+input.vx-readable-on-navy:-webkit-autofill:hover,
+input.vx-readable-on-navy:-webkit-autofill:focus {
+  -webkit-text-fill-color: #F8F5E6;
+}
+
 *::-webkit-scrollbar-track {
   background: var(--vx-bg);
 }
