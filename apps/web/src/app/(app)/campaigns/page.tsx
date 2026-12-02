@@ -245,7 +245,7 @@ export default function CampaignsPage() {
             aria-selected={tab === item.id}
             className={cn(
               "rounded-xl px-4 py-2 text-sm font-semibold",
-              tab === item.id ? "bg-amber-400/20 text-amber-200" : "text-slate-400 hover:bg-slate-900 hover:text-white",
+              tab === item.id ? "bg-amber-400/20 vx-readable-on-navy" : "text-slate-400 hover:bg-slate-900 hover:text-white",
             )}
             onClick={() => setTab(item.id)}
           >
@@ -594,7 +594,7 @@ export default function CampaignsPage() {
                 <Button variant="secondary" onClick={() => setTab("overview")}>
                   Voltar
                 </Button>
-                <Link className="inline-flex h-11 items-center rounded-xl px-4 text-sm font-semibold text-amber-200" href="/inbox">
+                <Link className="inline-flex h-11 items-center rounded-xl px-4 text-sm font-semibold vx-readable-on-navy" href="/inbox">
                   Chat
                 </Link>
               </div>
@@ -613,7 +613,7 @@ export default function CampaignsPage() {
                 type="button"
                 className={cn(
                   "rounded-xl px-3 py-2 text-sm",
-                  whatsappPeriod === value ? "bg-amber-400/20 text-amber-200" : "text-slate-400",
+                  whatsappPeriod === value ? "bg-amber-400/20 vx-readable-on-navy" : "text-slate-400",
                 )}
                 onClick={() => setWhatsappPeriod(value)}
               >
@@ -626,7 +626,7 @@ export default function CampaignsPage() {
           {whatsapp ? (
             <div className="space-y-4">
               {!whatsapp.integrationAvailable ? (
-                <p className="rounded-xl border border-amber-900/50 bg-amber-950/20 p-3 text-sm text-amber-100">
+                <p className="rounded-xl border border-amber-900/50 bg-amber-950/20 p-3 text-sm vx-readable-on-navy">
                   {whatsapp.reason} Envio permanece bloqueado até a integração em Integrações.
                 </p>
               ) : null}

@@ -44,7 +44,7 @@ export function SaleOriginSelect({
       <select
         id={id}
         aria-label="Origem de venda"
-        className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100"
+        className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
         value={value}
         disabled={disabled || !token || loading}
         onChange={(event) => {
