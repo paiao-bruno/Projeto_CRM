@@ -74,14 +74,20 @@ export type PeriodRange = {
   comparisonLabel: string;
 };
 
-export function inclusiveRange(fromYmd: string, toYmdInclusive: string, timeZone: string, preset: string): PeriodRange {
+export function inclusiveRange(
+  fromYmd: string,
+  toYmdInclusive: string,
+  timeZone: string,
+  preset: string,
+  now: Date = new Date(),
+): PeriodRange {
   if (fromYmd > toYmdInclusive) throw new Error("A data inicial deve ser anterior ou igual à data final.");
   const from = zonedDateTimeToUtc(fromYmd, timeZone);
   const toExclusive = zonedDateTimeToUtc(addDaysYmd(toYmdInclusive, 1), timeZone);
   const startMonth = startOfMonthYmd(fromYmd);
   const endMonthLast = lastYmdOfMonth(fromYmd);
   const fullMonth = fromYmd === startMonth && toYmdInclusive === endMonthLast;
-  const nowYmd = formatYmd(new Date(), timeZone);
+  const nowYmd = formatYmd(now, timeZone);
   const currentMonthPartial =
     fromYmd === startMonth && toYmdInclusive < endMonthLast && fromYmd.slice(0, 7) === nowYmd.slice(0, 7);
 
@@ -128,7 +134,7 @@ export function previousRange(
 
 export function defaultMonthToDate(now: Date, timeZone: string) {
   const today = formatYmd(now, timeZone);
-  return inclusiveRange(startOfMonthYmd(today), today, timeZone, "month_to_date");
+  return inclusiveRange(startOfMonthYmd(today), today, timeZone, "month_to_date", now);
 }
 
 export function lastClosedMonthEnd(referenceYmd: string) {
@@ -140,9 +146,9 @@ export function lastClosedMonthEnd(referenceYmd: string) {
   return lastYmdOfMonth(start);
 }
 
-export function defaultTwelveClosedMonths(nowYmd: string, timeZone: string) {
+export function defaultTwelveClosedMonths(nowYmd: string, timeZone: string, now: Date = new Date()) {
   const end = lastClosedMonthEnd(nowYmd);
-  return { ...horizonRange("annual", end, timeZone), preset: "last_12_closed_months" };
+  return { ...horizonRange("annual", end, timeZone, now), preset: "last_12_closed_months" };
 }
 
 export function parseDashboardPeriod(
@@ -153,21 +159,21 @@ export function parseDashboardPeriod(
   const today = formatYmd(now, timeZone);
   const preset = query.preset?.trim() || "month_to_date";
   if (query.from && query.to) {
-    return inclusiveRange(query.from, query.to > today ? today : query.to, timeZone, "custom");
+    return inclusiveRange(query.from, query.to > today ? today : query.to, timeZone, "custom", now);
   }
-  if (preset === "7d" || preset === "weekly") return inclusiveRange(addDaysYmd(today, -6), today, timeZone, "7d");
-  if (preset === "15d" || preset === "biweekly") return inclusiveRange(addDaysYmd(today, -14), today, timeZone, "15d");
-  if (preset === "30d") return inclusiveRange(addDaysYmd(today, -29), today, timeZone, "30d");
-  if (preset === "90d") return inclusiveRange(addDaysYmd(today, -89), today, timeZone, "90d");
-  if (preset === "monthly") return horizonRange("monthly", today, timeZone);
+  if (preset === "7d" || preset === "weekly") return inclusiveRange(addDaysYmd(today, -6), today, timeZone, "7d", now);
+  if (preset === "15d" || preset === "biweekly") return inclusiveRange(addDaysYmd(today, -14), today, timeZone, "15d", now);
+  if (preset === "30d") return inclusiveRange(addDaysYmd(today, -29), today, timeZone, "30d", now);
+  if (preset === "90d") return inclusiveRange(addDaysYmd(today, -89), today, timeZone, "90d", now);
+  if (preset === "monthly") return horizonRange("monthly", today, timeZone, now);
   if (preset === "last_closed_month") {
     const end = lastClosedMonthEnd(today);
-    return inclusiveRange(startOfMonthYmd(end), end, timeZone, "last_closed_month");
+    return inclusiveRange(startOfMonthYmd(end), end, timeZone, "last_closed_month", now);
   }
-  if (preset === "quarterly") return horizonRange("quarterly", today, timeZone);
-  if (preset === "semiannual") return horizonRange("semiannual", today, timeZone);
-  if (preset === "annual") return horizonRange("annual", today, timeZone);
-  if (preset === "last_12_closed_months") return defaultTwelveClosedMonths(today, timeZone);
+  if (preset === "quarterly") return horizonRange("quarterly", today, timeZone, now);
+  if (preset === "semiannual") return horizonRange("semiannual", today, timeZone, now);
+  if (preset === "annual") return horizonRange("annual", today, timeZone, now);
+  if (preset === "last_12_closed_months") return defaultTwelveClosedMonths(today, timeZone, now);
   return defaultMonthToDate(now, timeZone);
 }
 
@@ -188,11 +194,11 @@ export function ratio(numerator: number, denominator: number): number | null {
 
 export type HorizonKind = "weekly" | "biweekly" | "monthly" | "quarterly" | "semiannual" | "annual";
 
-export function horizonRange(kind: HorizonKind, referenceYmd: string, timeZone: string) {
-  if (kind === "weekly") return inclusiveRange(addDaysYmd(referenceYmd, -6), referenceYmd, timeZone, kind);
-  if (kind === "biweekly") return inclusiveRange(addDaysYmd(referenceYmd, -14), referenceYmd, timeZone, kind);
+export function horizonRange(kind: HorizonKind, referenceYmd: string, timeZone: string, now: Date = new Date()) {
+  if (kind === "weekly") return inclusiveRange(addDaysYmd(referenceYmd, -6), referenceYmd, timeZone, kind, now);
+  if (kind === "biweekly") return inclusiveRange(addDaysYmd(referenceYmd, -14), referenceYmd, timeZone, kind, now);
   if (kind === "monthly") {
-    return inclusiveRange(startOfMonthYmd(referenceYmd), referenceYmd, timeZone, kind);
+    return inclusiveRange(startOfMonthYmd(referenceYmd), referenceYmd, timeZone, kind, now);
   }
   const year = Number(referenceYmd.slice(0, 4));
   const month = Number(referenceYmd.slice(5, 7));
@@ -204,7 +210,7 @@ export function horizonRange(kind: HorizonKind, referenceYmd: string, timeZone: 
     startYear -= 1;
   }
   const fromYmd = `${startYear}-${pad(startMonth)}-01`;
-  return inclusiveRange(fromYmd, referenceYmd, timeZone, kind);
+  return inclusiveRange(fromYmd, referenceYmd, timeZone, kind, now);
 }
 
 export function monthCloses(referenceYmd: string, count: number) {
