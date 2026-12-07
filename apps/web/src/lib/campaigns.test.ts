@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
 import {
   originNameKey,
   normalizeOriginName,
@@ -12,10 +11,7 @@ import {
   AD_CHANNELS,
 } from "./campaigns";
 
-const campaignsPage = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), "../app/(app)/campaigns/page.tsx"),
-  "utf8",
-);
+const campaignsPage = readFileSync(join(__dirname, "../app/(app)/campaigns/page.tsx"), "utf8");
 
 describe("origens de venda", () => {
   it("normaliza caixa e espaços equivalentes", () => {
