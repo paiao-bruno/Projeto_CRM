@@ -13,7 +13,6 @@ import { api } from "@/lib/api";
 import {
   AD_CHANNELS,
   CAMPAIGN_CHANNEL_LABELS,
-  CAMPAIGN_CHANNELS,
   CAMPAIGN_STATUS_LABELS,
 } from "@/lib/campaigns";
 import { cn } from "@/lib/utils";
@@ -559,38 +558,7 @@ export default function CampaignsPage() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="campaign-channel">Canal</Label>
-                    <select
-                      id="campaign-channel"
-                      className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
-                      value={draft.channel}
-                      onChange={(event) => setDraft({ ...draft, channel: event.target.value })}
-                    >
-                      {CAMPAIGN_CHANNELS.map((channel) => (
-                        <option key={channel} value={channel}>
-                          {CAMPAIGN_CHANNEL_LABELS[channel]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <Label htmlFor="campaign-description">Descrição</Label>
-                    <Textarea
-                      id="campaign-description"
-                      value={draft.description}
-                      onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                    />
-                  </div>
-                  <p className="text-xs text-slate-500">
-                    Não é necessário número WhatsApp, modelo aprovado ou credencial Meta para cadastrar. Selecionar um
-                    canal é classificação comercial; não configura integração nem inicia envio.
-                  </p>
-                </fieldset>
-
-                <fieldset className="space-y-3">
-                  <legend className="text-sm font-semibold text-white">Origem de venda</legend>
-                  <div>
-                    <Label htmlFor="campaign-origin">Origem de venda</Label>
+                    <Label htmlFor="campaign-origin">Origem de Vendas</Label>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <select
                         id="campaign-origin"
@@ -628,6 +596,18 @@ export default function CampaignsPage() {
                       </p>
                     ) : null}
                   </div>
+                  <div>
+                    <Label htmlFor="campaign-description">Descrição</Label>
+                    <Textarea
+                      id="campaign-description"
+                      value={draft.description}
+                      onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+                    />
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Não é necessário número WhatsApp, modelo aprovado ou credencial Meta para cadastrar. O cadastro
+                    comercial não configura integração nem inicia envio.
+                  </p>
                 </fieldset>
 
                 <div className="flex justify-end gap-2">

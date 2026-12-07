@@ -58,5 +58,16 @@ describe("página contínua de Campanhas", () => {
     assert.equal(campaignsPage.includes("saleOriginId"), false);
     assert.match(campaignsPage, /href="\/inbox"/);
   });
+
+  it("o card Nova campanha não exibe Canal e usa um rótulo de origem", () => {
+    assert.equal(campaignsPage.includes("campaign-channel"), false);
+    assert.equal(campaignsPage.includes('htmlFor="campaign-channel"'), false);
+    assert.equal((campaignsPage.match(/Origem de Vendas/g) ?? []).length, 1);
+    assert.match(campaignsPage, /channel: "LOCAL"/);
+    const nome = campaignsPage.indexOf('id="campaign-name"');
+    const origem = campaignsPage.indexOf('id="campaign-origin"');
+    const descricao = campaignsPage.indexOf('id="campaign-description"');
+    assert.ok(nome > 0 && origem > nome && descricao > origem);
+  });
 });
 

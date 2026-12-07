@@ -39,4 +39,14 @@ describe("página contínua de Campanhas", () => {
     assert.match(source, />\s*Chat\s*</);
     assert.equal(/Voltar/.test(source), false);
   });
+
+  it("o card Nova campanha não exibe Canal e usa um rótulo de origem", () => {
+    assert.equal(source.includes("campaign-channel"), false);
+    assert.equal((source.match(/Origem de Vendas/g) ?? []).length, 1);
+    assert.match(source, /channel: "LOCAL"/);
+    const nome = source.indexOf('id="campaign-name"');
+    const origem = source.indexOf('id="campaign-origin"');
+    const descricao = source.indexOf('id="campaign-description"');
+    assert.ok(nome > 0 && origem > nome && descricao > origem);
+  });
 });
