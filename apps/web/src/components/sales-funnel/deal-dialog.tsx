@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -391,6 +391,8 @@ type DealDetailDialogProps = {
     notes: string;
   }) => Promise<void>;
   onReverseSuccess?: (reason: string) => Promise<void>;
+  onDelete?: (deal: DealSummary) => Promise<void>;
+  canDelete?: boolean;
   paymentError?: string;
   paymentSaving?: boolean;
 };
@@ -405,15 +407,22 @@ export function DealDetailDialog({
   onRestore,
   onConfirmPayment,
   onReverseSuccess,
+  onDelete,
+  canDelete = false,
   paymentError = "",
   paymentSaving = false,
 }: DealDetailDialogProps) {
   const resolvedKind = useResolvedFunnelBoardKind(kind);
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
   const [amount, setAmount] = useState("");
   const [paidAt, setPaidAt] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [reverseReason, setReverseReason] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const showDelete = Boolean(canDelete && onDelete && resolvedKind === "sales");
 
   useEffect(() => {
     if (open) {
@@ -422,13 +431,43 @@ export function DealDetailDialog({
       setReference("");
       setNotes("");
       setReverseReason("");
+      setConfirmDelete(false);
+      setDeleting(false);
+      setDeleteError("");
     }
   }, [open, deal?.id]);
 
+  function closeConfirm() {
+    if (deleting) return;
+    setConfirmDelete(false);
+    setDeleteError("");
+  }
+
+  async function confirmPermanentDelete() {
+    if (!deal || !onDelete || deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await onDelete(deal);
+      setConfirmDelete(false);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Não foi possível excluir a oportunidade.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const activePayment = deal?.paymentConfirmations?.find((item) => !item.reversedAt);
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-3xl">
+    <>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && (confirmDelete || deleting)) return;
+        if (!next) onClose();
+      }}
+    >
+      <DialogContent className="max-w-3xl" disableDismiss={confirmDelete || deleting}>
         <DialogHeader>
           <DialogTitle>{deal?.title ?? funnelBoardCopy(resolvedKind).detailFallback}</DialogTitle>
           <DialogDescription>
@@ -559,23 +598,98 @@ export function DealDetailDialog({
               </div>
             ) : null}
 
-            <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={onClose}>
-                Fechar
-              </Button>
-              {deal.archivedAt && onRestore ? (
-                <Button variant="secondary" onClick={() => onRestore(deal)}>
-                  Restaurar
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex justify-start">
+                {showDelete ? (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    onClick={() => {
+                      setDeleteError("");
+                      setConfirmDelete(true);
+                    }}
+                  >
+                    Deletar
+                  </Button>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button type="button" variant="secondary" onClick={onClose}>
+                  Fechar
                 </Button>
-              ) : null}
-              {!deal.archivedAt && deal.status === "OPEN" ? (
-                <Button onClick={() => onEdit(deal)}>Editar</Button>
-              ) : null}
+                {deal.archivedAt && onRestore ? (
+                  <Button type="button" variant="secondary" onClick={() => onRestore(deal)}>
+                    Restaurar
+                  </Button>
+                ) : null}
+                {!deal.archivedAt && deal.status === "OPEN" ? (
+                  <Button type="button" onClick={() => onEdit(deal)}>
+                    Editar
+                  </Button>
+                ) : null}
+              </div>
             </div>
           </div>
         )}
       </DialogContent>
     </Dialog>
+    <Dialog
+      open={confirmDelete}
+      onOpenChange={(next) => {
+        if (!next) closeConfirm();
+      }}
+    >
+      <DialogContent
+        className="z-[70] max-w-lg"
+        overlayClassName="z-[60]"
+        role="alertdialog"
+        disableDismiss={deleting}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          cancelDeleteRef.current?.focus();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>Excluir oportunidade permanentemente?</DialogTitle>
+          <DialogDescription>
+            {deal
+              ? `Tem certeza de que deseja excluir a oportunidade “${deal.title}”? Esta ação é permanente e não poderá ser desfeita.`
+              : null}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 p-6">
+          <p className="text-sm text-slate-300">
+            A campanha, a origem de venda e os cadastros de cliente ou contato relacionados não serão excluídos.
+          </p>
+          {deleteError ? (
+            <p className="text-sm text-red-400" role="alert">
+              {deleteError}
+            </p>
+          ) : null}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              ref={cancelDeleteRef}
+              type="button"
+              variant="secondary"
+              disabled={deleting}
+              onClick={closeConfirm}
+            >
+              Não, cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={deleting}
+              aria-busy={deleting}
+              onClick={() => void confirmPermanentDelete()}
+            >
+              {deleting ? "Excluindo..." : "Sim, excluir permanentemente"}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }
 

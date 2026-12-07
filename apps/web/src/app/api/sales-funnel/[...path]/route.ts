@@ -98,6 +98,22 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
 }
 
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  try {
+    const user = await requireAuth(request);
+    requirePermission(user, "sales_funnel.manage");
+
+    const path = await resolvePath(context);
+    if (path.length === 2 && path[0] === "deals") {
+      return jsonData(await salesFunnelService.removeDeal(user, path[1]));
+    }
+
+    throw new HttpError(404, "Rota não encontrada.");
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
 export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const user = await requireAuth(request);

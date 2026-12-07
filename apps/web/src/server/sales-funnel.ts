@@ -1,5 +1,6 @@
 import { DealPriority, DealStatus, Prisma } from "@prisma/client";
-import { optionalUuidOrNull } from "./validation";
+import { optionalUuidOrNull, requireUuid } from "./validation";
+import { recordAudit } from "./audit";
 import {
   SALES_FUNNEL_METRICS_DOC,
   SALES_FUNNEL_PIPELINE_NAME,
@@ -386,6 +387,57 @@ class SalesFunnelService {
       actorMemberId: user.memberId,
     });
     return this.getDeal(user, dealId);
+  }
+
+  async removeDeal(user: ServerAuthUser, dealId: string) {
+    const existing = await this.requireDeal(user.tenantId, requireUuid(dealId));
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const current = await tx.deal.findFirst({
+          where: { id: existing.id, tenantId: user.tenantId },
+        });
+        if (!current) throw new HttpError(404, "Oportunidade não encontrada.");
+
+        const unlinkedPayments = await tx.dealPaymentConfirmation.updateMany({
+          where: { tenantId: user.tenantId, dealId: current.id },
+          data: { dealId: null },
+        });
+        await tx.funnelCommercialEvent.updateMany({
+          where: { tenantId: user.tenantId, dealId: current.id },
+          data: { dealId: null },
+        });
+        await tx.deal.delete({ where: { id: current.id } });
+        await recordAudit(tx, user, "deal.deleted", "Deal", current.id, {
+          title: current.title,
+          campaignId: current.campaignId,
+          saleOriginId: current.saleOriginId,
+          customerId: current.customerId,
+          leadId: current.leadId,
+          unlinkedPayments: unlinkedPayments.count,
+        });
+        return { id: current.id, deleted: true as const, unlinkedPayments: unlinkedPayments.count };
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+        throw new HttpError(404, "Oportunidade não encontrada.");
+      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+        throw new HttpError(
+          409,
+          "Não foi possível excluir a oportunidade: ainda há vínculos que impedem a remoção.",
+        );
+      }
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        (error.code === "P2011" || error.code === "P2032")
+      ) {
+        throw new HttpError(
+          409,
+          "Não foi possível preservar as confirmações de pagamento: aplique a migration deal_payment_set_null em banco isolado.",
+        );
+      }
+      throw error;
+    }
   }
 
   async restoreDeal(user: ServerAuthUser, dealId: string) {

@@ -12,6 +12,7 @@ export const DialogClose = DialogPrimitive.Close;
 export function DialogContent({
   children,
   className,
+  overlayClassName,
   role,
   hideClose = false,
   disableDismiss = false,
@@ -19,6 +20,7 @@ export function DialogContent({
 }: {
   children: ReactNode;
   className?: string;
+  overlayClassName?: string;
   role?: string;
   hideClose?: boolean;
   disableDismiss?: boolean;
@@ -26,7 +28,9 @@ export function DialogContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm" />
+      <DialogPrimitive.Overlay
+        className={cn("fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm", overlayClassName)}
+      />
       <DialogPrimitive.Content
         role={role}
         onOpenAutoFocus={onOpenAutoFocus}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -90,7 +90,9 @@ function applyLocalMove(
 }
 
 export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const createButtonRef = useRef<HTMLButtonElement>(null);
+  const canDeleteDeal = Boolean(user?.permissions?.includes("sales_funnel.manage"));
   const copy = funnelBoardCopy(kind);
   const commercialFields = showsCommercialAttribution(kind);
   const [board, setBoard] = useState<SalesFunnelBoard | null>(null);
@@ -333,6 +335,16 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
     }
   }
 
+  async function handleDeleteDeal(deal: DealSummary) {
+    if (!token) return;
+    setError("");
+    await api.delete(`/sales-funnel/deals/${deal.id}`, token);
+    setDetailOpen(false);
+    setDetailDeal(null);
+    await Promise.all([loadBoard(), loadMetrics()]);
+    queueMicrotask(() => createButtonRef.current?.focus());
+  }
+
   async function handleArchive(deal: DealSummary) {
     if (!token) return;
     if (!window.confirm(copy.archiveConfirm(deal.title))) return;
@@ -375,7 +387,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
         <div className="flex flex-wrap items-center gap-2">
           {kind === "sales" ? <ViewTabs view={view} onChange={setView} /> : null}
           <Badge variant="blue">{copy.badgeLabel(totalDeals)}</Badge>
-          <Button onClick={() => openCreate()}>
+          <Button ref={createButtonRef} onClick={() => openCreate()}>
             <Plus size={16} />
             {copy.createButton}
           </Button>
@@ -558,6 +570,8 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
         onClose={() => setDetailOpen(false)}
         onEdit={openEdit}
         onRestore={(deal) => void handleRestore(deal)}
+        canDelete={canDeleteDeal}
+        onDelete={handleDeleteDeal}
         paymentError={paymentError}
         paymentSaving={paymentSaving}
         onConfirmPayment={async (payload) => {

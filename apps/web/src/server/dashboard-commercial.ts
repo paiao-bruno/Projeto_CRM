@@ -362,7 +362,7 @@ export class DashboardCommercialService {
   private computeSlice(
     deals: FunnelDealSnapshot[],
     events: CommercialEvent[],
-    payments: Array<{ dealId: string; amountCents: number; paidAt: Date; reversedAt: Date | null }>,
+    payments: Array<{ dealId: string | null; amountCents: number; paidAt: Date; reversedAt: Date | null }>,
     range: PeriodRange,
   ) {
     return {

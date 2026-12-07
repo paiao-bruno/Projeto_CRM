@@ -181,7 +181,7 @@ export function cohortConversionRate(
 }
 
 export type PaymentConfirmation = {
-  dealId: string;
+  dealId: string | null;
   amountCents: number;
   paidAt: Date;
   reversedAt: Date | null;
