@@ -11,6 +11,7 @@
  * | Metas | CommercialGoal | count | realizado/meta | horizonte próprio | tenant | meta 0 = sem cumprimento |
  * | Cancelamentos | FunnelCommercialEvent CANCELLATION | clientes | únicos no período; taxa = perdidos da base inicial / base inicial | occurredAt | convertidos do funil | só após status CHURNED registrado |
  * | Mix de planos | Customer.planName ou contrato mais recente | clientes convertidos | categorias exclusivas + Não informado | data de referência (plano atual) | tenant | exige customerId |
+ * | Campanhas (utilização) | Deal.campaignId das criadas no intervalo | oportunidades | N(C)/T; T = oportunidades com campanha atual; sem campanha fora do denominador | createdAt | tenant | calculável |
  * | LTV | — | — | — | — | — | não calculado |
  */
 import { ratio, relativeChange, type PeriodRange } from "./dashboard-periods";
@@ -30,7 +31,80 @@ export type FunnelDealSnapshot = {
   valueCents: number;
   currency: string;
   status: string;
+  campaignId?: string | null;
 };
+
+export type CampaignUsageSlice = {
+  campaignId: string;
+  name: string;
+  count: number;
+  percent: number;
+};
+
+export type CampaignUsageResult = {
+  analyzed: number;
+  withCampaign: number;
+  withoutCampaign: number;
+  dateField: "createdAt";
+  dateHint: string;
+  slices: CampaignUsageSlice[];
+};
+
+const CAMPAIGN_USAGE_HINT =
+  "População: oportunidades criadas no intervalo (Deal.createdAt), a mesma de Oportunidades no período. Cada fatia usa a campanha atualmente selecionada na oportunidade, não o histórico de alterações.";
+
+export function campaignUsage(
+  deals: FunnelDealSnapshot[],
+  campaigns: Array<{ id: string; name: string }>,
+  range: Pick<PeriodRange, "from" | "toExclusive">,
+): CampaignUsageResult {
+  const nameById = new Map(campaigns.map((campaign) => [campaign.id, campaign.name]));
+  const counts = new Map<string, number>();
+  const seen = new Set<string>();
+  let analyzed = 0;
+  let withoutCampaign = 0;
+
+  for (const deal of deals) {
+    if (!inRange(deal.createdAt, range)) continue;
+    if (seen.has(deal.id)) continue;
+    seen.add(deal.id);
+    analyzed += 1;
+    if (!deal.campaignId) {
+      withoutCampaign += 1;
+      continue;
+    }
+    counts.set(deal.campaignId, (counts.get(deal.campaignId) ?? 0) + 1);
+  }
+
+  const withCampaign = analyzed - withoutCampaign;
+  const nameOccurrences = new Map<string, number>();
+  for (const campaignId of counts.keys()) {
+    const name = nameById.get(campaignId) ?? "Campanha indisponível";
+    nameOccurrences.set(name, (nameOccurrences.get(name) ?? 0) + 1);
+  }
+
+  const slices = [...counts.entries()]
+    .map(([campaignId, count]) => {
+      const rawName = nameById.get(campaignId) ?? "Campanha indisponível";
+      const duplicate = (nameOccurrences.get(rawName) ?? 0) > 1;
+      return {
+        campaignId,
+        name: duplicate ? `${rawName} · ${campaignId.slice(0, 8)}` : rawName,
+        count,
+        percent: withCampaign > 0 ? (100 * count) / withCampaign : 0,
+      };
+    })
+    .sort((a, b) => b.count - a.count || a.campaignId.localeCompare(b.campaignId));
+
+  return {
+    analyzed,
+    withCampaign,
+    withoutCampaign,
+    dateField: "createdAt",
+    dateHint: CAMPAIGN_USAGE_HINT,
+    slices,
+  };
+}
 
 export function inRange(date: Date, range: Pick<PeriodRange, "from" | "toExclusive">) {
   return date >= range.from && date < range.toExclusive;

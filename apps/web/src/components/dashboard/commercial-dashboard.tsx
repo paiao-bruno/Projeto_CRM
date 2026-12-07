@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   CartesianGrid,
   Legend,
@@ -99,11 +99,32 @@ type CommercialResponse = {
     slices: Array<{ name: string; count: number; share: number }>;
     reason: string | null;
   };
+  campaigns: {
+    analyzed: number;
+    withCampaign: number;
+    withoutCampaign: number;
+    dateField: "createdAt";
+    dateHint: string;
+    slices: Array<{ campaignId: string; name: string; count: number; percent: number }>;
+  };
   insights: Array<{ id: string; text: string }>;
   strategic: { target: number; realized: number; message: string; onTrack: boolean | null } | null;
 };
 
 const MIX_COLORS = ["#D4AF37", "#243B53", "#3D7A5A", "#4F7A9A", "#8FA4B8", "#C4BFA8"];
+const CAMPAIGN_COLORS = ["#D4AF37", "#4F7A9A", "#3D7A5A", "#C4BFA8", "#D96B70", "#66A7DD", "#243B53", "#8FA4B8"];
+
+function campaignColor(id: string) {
+  let hash = 0;
+  for (let index = 0; index < id.length; index += 1) {
+    hash = (hash * 31 + id.charCodeAt(index)) >>> 0;
+  }
+  return CAMPAIGN_COLORS[hash % CAMPAIGN_COLORS.length];
+}
+
+function formatPercentPt(value: number) {
+  return `${value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+}
 
 function pct(value: number | null) {
   if (value == null) return "Sem amostra";
@@ -281,42 +302,9 @@ export function CommercialDashboard() {
             </section>
 
             <section className="vx-card p-4">
-              <h2 className="font-bold">Cancelamentos</h2>
-              {data.cancellations.available ? (
-                <>
-                  <p className="mt-2 text-3xl font-bold">{data.cancellations.quantity?.toLocaleString("pt-BR")}</p>
-                  <p className="text-sm vx-muted" title="Quantidade: clientes únicos cancelados no período. Taxa: coorte da base convertida no início do período.">
-                    Taxa de perda da base inicial: {pct(data.cancellations.rate)}
-                    {data.cancellations.rateDeltaPoints == null
-                      ? ""
-                      : ` (${data.cancellations.rateDeltaPoints >= 0 ? "+" : ""}${data.cancellations.rateDeltaPoints.toFixed(1)} p.p.)`}
-                  </p>
-                  <p className="text-xs vx-muted">
-                    Quantidade {formatChangeLabel(data.cancellations.quantityChange)} — aumento é desfavorável.
-                  </p>
-                  <div className="mt-4 h-40">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={data.cancellations.series}>
-                        <CartesianGrid stroke="var(--vx-border)" />
-                        <XAxis dataKey="label" stroke="var(--vx-muted)" />
-                        <YAxis stroke="var(--vx-muted)" allowDecimals={false} />
-                        <Tooltip />
-                        <Line
-                          type="monotone"
-                          dataKey="quantity"
-                          name="Cancelamentos"
-                          stroke="#D96B70"
-                          strokeDasharray="4 3"
-                          dot
-                          connectNulls={false}
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </>
-              ) : (
-                <p className="mt-3 text-sm vx-muted">{data.cancellations.reason}</p>
-              )}
+              <h2 className="font-bold">Campanhas</h2>
+              <p className="mt-1 text-sm vx-muted">Distribuição das oportunidades por campanha no período selecionado.</p>
+              <CampaignUsageChart data={data.campaigns} />
             </section>
           </div>
 
@@ -396,6 +384,109 @@ export function CommercialDashboard() {
           </section>
         </>
       ) : null}
+    </div>
+  );
+}
+
+function CampaignUsageChart({
+  data,
+}: {
+  data: CommercialResponse["campaigns"];
+}) {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 639px)");
+    const apply = () => setCompact(media.matches);
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
+
+  const slices = data.slices.map((slice) => ({
+    ...slice,
+    fill: campaignColor(slice.campaignId),
+  }));
+
+  return (
+    <div title={data.dateHint}>
+      <p className="mt-2 text-xs vx-muted">
+        Analisadas {data.analyzed.toLocaleString("pt-BR")} · com campanha {data.withCampaign.toLocaleString("pt-BR")} ·
+        sem campanha {data.withoutCampaign.toLocaleString("pt-BR")}. Os percentuais consideram somente oportunidades com
+        campanha. Data da população: criação da oportunidade.
+      </p>
+      {data.withCampaign === 0 ? (
+        <p className="mt-3 text-sm vx-muted">Nenhuma oportunidade com campanha no período selecionado.</p>
+      ) : (
+        <>
+          <div className="mt-4 h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={slices}
+                  dataKey="count"
+                  nameKey="name"
+                  innerRadius={48}
+                  outerRadius={72}
+                  paddingAngle={slices.length > 1 ? 2 : 0}
+                  label={
+                    compact
+                      ? false
+                      : ({ cx, cy, midAngle, outerRadius, payload }) => {
+                          const radian = Math.PI / 180;
+                          const radius = Number(outerRadius) + 18;
+                          const x = Number(cx) + radius * Math.cos(-Number(midAngle) * radian);
+                          const y = Number(cy) + radius * Math.sin(-Number(midAngle) * radian);
+                          return (
+                            <text
+                              x={x}
+                              y={y}
+                              fill="var(--vx-text)"
+                              textAnchor={x > Number(cx) ? "start" : "end"}
+                              dominantBaseline="central"
+                              fontSize={11}
+                            >
+                              {formatPercentPt(payload.percent)}
+                            </text>
+                          );
+                        }
+                  }
+                  labelLine={!compact}
+                >
+                  {slices.map((slice) => (
+                    <Cell key={slice.campaignId} fill={slice.fill} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(value, _name, item) => {
+                    const payload = item?.payload as { count: number; percent: number; name: string } | undefined;
+                    if (!payload) return [String(value), "Oportunidades"];
+                    return [`${payload.count.toLocaleString("pt-BR")} · ${formatPercentPt(payload.percent)}`, payload.name];
+                  }}
+                  contentStyle={{
+                    background: "var(--vx-surface)",
+                    border: "1px solid var(--vx-border)",
+                    borderRadius: 12,
+                    color: "var(--vx-text)",
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <ul className="mt-2 space-y-1 text-sm" aria-label="Legenda de campanhas">
+            {slices.map((slice) => (
+              <li key={slice.campaignId} className="flex justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: slice.fill }} />
+                  <span className="truncate">{slice.name}</span>
+                </span>
+                <span className="shrink-0">
+                  {slice.count.toLocaleString("pt-BR")} · {formatPercentPt(slice.percent)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

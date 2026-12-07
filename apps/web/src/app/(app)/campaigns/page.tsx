@@ -6,6 +6,13 @@ import { Megaphone, Plus } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -214,10 +221,13 @@ function OriginsManager({
 }
 
 export default function CampaignsPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const createButtonRef = useRef<HTMLButtonElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const listHeadingRef = useRef<HTMLHeadingElement>(null);
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
   const creatingRef = useRef(false);
+  const canManage = Boolean(user?.permissions?.includes("sales_funnel.manage"));
 
   const [search, setSearch] = useState("");
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
@@ -247,6 +257,9 @@ export default function CampaignsPage() {
   const [whatsappPeriod, setWhatsappPeriod] = useState("30d");
   const [whatsappLoading, setWhatsappLoading] = useState(false);
   const [whatsappError, setWhatsappError] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<CampaignRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   creatingRef.current = creating;
 
@@ -373,6 +386,47 @@ export default function CampaignsPage() {
     }
   }
 
+  async function openDeleteDialog(campaign: CampaignRow) {
+    setDeleteError("");
+    setPendingDelete(campaign);
+    if (!token) return;
+    try {
+      const data = await api.get<CampaignDetail>(`/campaigns/${campaign.id}`, token);
+      setPendingDelete((current) =>
+        current && current.id === data.id
+          ? { ...current, name: data.name, _count: data._count }
+          : current,
+      );
+    } catch {
+      // Mantém a contagem já carregada no card; o servidor revalida na exclusão.
+    }
+  }
+
+  function closeDeleteDialog() {
+    if (deleting) return;
+    setPendingDelete(null);
+    setDeleteError("");
+  }
+
+  async function confirmDelete() {
+    if (!token || !pendingDelete || deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await api.delete(`/campaigns/${pendingDelete.id}`, token);
+      const deletedName = pendingDelete.name;
+      setPendingDelete(null);
+      if (detail?.id === pendingDelete.id) setDetail(null);
+      setNotice(`Campanha “${deletedName}” excluída permanentemente.`);
+      await loadCampaigns();
+      queueMicrotask(() => listHeadingRef.current?.focus());
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Não foi possível excluir a campanha.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   async function openDetail(id: string) {
     if (!token) return;
     try {
@@ -492,7 +546,12 @@ export default function CampaignsPage() {
       ) : null}
 
       <section className="space-y-4" aria-labelledby="gestao-campanhas-heading">
-        <h2 id="gestao-campanhas-heading" className="text-xl font-semibold text-white">
+        <h2
+          id="gestao-campanhas-heading"
+          ref={listHeadingRef}
+          tabIndex={-1}
+          className="text-xl font-semibold text-white outline-none"
+        >
           Gestão de Campanhas
         </h2>
 
@@ -663,6 +722,11 @@ export default function CampaignsPage() {
                     {!campaign.archivedAt ? (
                       <Button type="button" variant="secondary" onClick={() => void archiveCampaign(campaign.id)}>
                         Arquivar
+                      </Button>
+                    ) : null}
+                    {canManage ? (
+                      <Button type="button" variant="danger" onClick={() => void openDeleteDialog(campaign)}>
+                        Deletar
                       </Button>
                     ) : null}
                   </div>
@@ -879,6 +943,59 @@ export default function CampaignsPage() {
           ))}
         </div>
       </section>
+
+      <Dialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) closeDeleteDialog();
+        }}
+      >
+        <DialogContent
+          className="max-w-lg"
+          role="alertdialog"
+          disableDismiss={deleting}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            cancelDeleteRef.current?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Excluir campanha permanentemente?</DialogTitle>
+            <DialogDescription>
+              {pendingDelete
+                ? `Tem certeza de que deseja excluir a campanha “${pendingDelete.name}”? Esta ação é permanente e não poderá ser desfeita.`
+                : null}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 p-6">
+            {(pendingDelete?._count?.deals ?? 0) > 0 ? (
+              <p className="text-sm text-slate-300">
+                {pendingDelete?._count?.deals} oportunidade(s) vinculadas. As oportunidades serão preservadas e
+                ficarão sem campanha. Suas origens de venda não serão alteradas.
+              </p>
+            ) : null}
+            {deleteError ? (
+              <p className="text-sm text-red-400" role="alert">
+                {deleteError}
+              </p>
+            ) : null}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                ref={cancelDeleteRef}
+                type="button"
+                variant="secondary"
+                disabled={deleting}
+                onClick={closeDeleteDialog}
+              >
+                Não, cancelar
+              </Button>
+              <Button type="button" variant="danger" disabled={deleting} aria-busy={deleting} onClick={() => void confirmDelete()}>
+                {deleting ? "Excluindo..." : "Sim, excluir permanentemente"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -142,6 +142,42 @@ export class CampaignsService {
     });
   }
 
+  async remove(user: ServerAuthUser, id: string) {
+    const existing = await this.requireOwned(user.tenantId, id);
+    if (existing.status === "RUNNING") {
+      throw new HttpError(422, "Pause ou cancele o envio antes de excluir a campanha.");
+    }
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const current = await tx.campaign.findFirst({
+          where: { id: existing.id, tenantId: user.tenantId },
+        });
+        if (!current) throw new HttpError(404, "Campanha não encontrada.");
+        const unlinkedDeals = await tx.deal.updateMany({
+          where: { tenantId: user.tenantId, campaignId: current.id },
+          data: { campaignId: null },
+        });
+        await tx.campaign.delete({ where: { id: current.id } });
+        await recordAudit(tx, user, "campaign.deleted", "Campaign", current.id, {
+          name: current.name,
+          unlinkedDeals: unlinkedDeals.count,
+        });
+        return { id: current.id, deleted: true as const, unlinkedDeals: unlinkedDeals.count };
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+        throw new HttpError(404, "Campanha não encontrada.");
+      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+        throw new HttpError(
+          409,
+          "Não foi possível excluir a campanha: ainda há vínculos que impedem a remoção.",
+        );
+      }
+      throw error;
+    }
+  }
+
   async whatsappOverview(user: ServerAuthUser, query: URLSearchParams) {
     const integration = await this.prisma.integration.findFirst({
       where: { tenantId: user.tenantId, provider: "WHATSAPP", status: "ACTIVE" },
