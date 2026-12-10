@@ -37,7 +37,7 @@ export class SeedService implements OnModuleInit {
       where: { slug: "fibra-plus" },
       update: {},
       create: {
-        name: "Web+ Internet",
+        name: "Web+",
         slug: "fibra-plus",
         document: "00.000.000/0001-00",
         status: "ACTIVE",

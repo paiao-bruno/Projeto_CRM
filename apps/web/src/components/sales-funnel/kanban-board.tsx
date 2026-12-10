@@ -25,6 +25,7 @@ type KanbanColumnProps = {
   onArchive: (deal: DealSummary) => void;
   onChangeCampaign?: (deal: DealSummary, campaignId: string | null) => Promise<void>;
   campaignSavingId?: string | null;
+  compactLayout?: boolean;
 };
 
 function KanbanColumn({
@@ -38,6 +39,7 @@ function KanbanColumn({
   onArchive,
   onChangeCampaign,
   campaignSavingId,
+  compactLayout = false,
 }: KanbanColumnProps) {
   const resolvedKind = useResolvedFunnelBoardKind(kind);
   const copy = funnelBoardCopy(resolvedKind);
@@ -51,13 +53,17 @@ function KanbanColumn({
   return (
     <section
       ref={setNodeRef}
-      className={`flex h-full min-w-[280px] max-w-[320px] flex-col rounded-3xl border bg-slate-950/40 ${
-        isOver ? "border-emerald-400/50 ring-1 ring-emerald-400/20" : "border-slate-800"
-      }`}
+      className={`flex h-full flex-col rounded-3xl border bg-slate-950/40 ${
+        compactLayout
+          ? "w-[200px] min-w-[180px] max-w-[220px] shrink-0"
+          : "min-w-[280px] max-w-[320px]"
+      } ${isOver ? "border-emerald-400/50 ring-1 ring-emerald-400/20" : "border-slate-800"}`}
       aria-label={`Coluna ${stage.name}`}
     >
       <header
-        className="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3"
+        className={`flex items-center justify-between gap-2 border-b border-slate-800 ${
+          compactLayout ? "px-2.5 py-2" : "px-4 py-3"
+        }`}
         style={
           stageAccent
             ? { borderTop: `3px solid ${stageAccent}` }
@@ -85,9 +91,11 @@ function KanbanColumn({
         items={stage.deals.map((deal) => deal.id)}
         strategy={verticalListSortingStrategy}
       >
-        <div className="flex-1 space-y-3 overflow-y-auto p-3">
+        <div className={`flex-1 overflow-y-auto ${compactLayout ? "space-y-2 p-2" : "space-y-3 p-3"}`}>
           {stage.deals.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-slate-800 px-3 py-6 text-center text-sm text-slate-500">
+            <p className={`rounded-2xl border border-dashed border-slate-800 px-3 text-center text-sm text-slate-500 ${
+              compactLayout ? "min-h-[4.5rem] py-5" : "py-6"
+            }`}>
               {copy.emptyColumn}
             </p>
           ) : (
@@ -103,16 +111,19 @@ function KanbanColumn({
                 onArchive={onArchive}
                 onChangeCampaign={onChangeCampaign}
                 campaignSaving={campaignSavingId === deal.id}
+                compactLayout={compactLayout}
               />
             ))
           )}
         </div>
       </SortableContext>
 
-      <div className="border-t border-slate-800 p-3">
+      <div className={`border-t border-slate-800 ${compactLayout ? "p-2" : "p-3"}`}>
         <button
           type="button"
-          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-900 hover:text-white"
+          className={`flex w-full items-center gap-2 rounded-xl text-sm text-slate-400 transition hover:bg-slate-900 hover:text-white ${
+            compactLayout ? "px-2 py-1.5" : "px-3 py-2"
+          }`}
           onClick={() => onCreateInStage(stage.id)}
         >
           <Plus size={16} />
@@ -133,6 +144,7 @@ type KanbanBoardProps = {
   onArchive: (deal: DealSummary) => void;
   onChangeCampaign?: (deal: DealSummary, campaignId: string | null) => Promise<void>;
   campaignSavingId?: string | null;
+  compactLayout?: boolean;
 };
 
 export function KanbanBoard({
@@ -145,12 +157,13 @@ export function KanbanBoard({
   onArchive,
   onChangeCampaign,
   campaignSavingId,
+  compactLayout = false,
 }: KanbanBoardProps) {
   const allStages = stages.map(({ deals: _deals, count: _count, ...stage }) => stage);
 
   return (
     <div className="overflow-x-auto pb-2">
-      <div className="flex min-h-[520px] gap-4">
+      <div className={`flex ${compactLayout ? "min-h-[360px] gap-2.5" : "min-h-[520px] gap-4"}`}>
         {stages.map((stage) => (
           <KanbanColumn
             key={stage.id}
@@ -164,6 +177,7 @@ export function KanbanBoard({
             onArchive={onArchive}
             onChangeCampaign={onChangeCampaign}
             campaignSavingId={campaignSavingId}
+            compactLayout={compactLayout}
           />
         ))}
       </div>

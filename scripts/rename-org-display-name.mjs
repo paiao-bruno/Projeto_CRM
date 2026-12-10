@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Atualiza somente o nome de exibição da organização de referência (slug fibra-plus)
- * quando o valor atual é "Fibra Plus ISP". Idempotente. Não altera ID, slug nem vínculos.
+ * quando o valor atual é "Fibra Plus ISP" ou "Web+ Internet" (marca indevida no cadastro).
+ * Destino: Web+. Idempotente. Não altera ID, slug nem vínculos.
  * Recusa hosts que não sejam loopback. Não imprime a URL de conexão.
  */
 import { Client } from "pg";
@@ -9,12 +10,15 @@ import { parseDatabaseTarget } from "./lib/disposable-db.mjs";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 const EXPECTED_SLUG = "fibra-plus";
-const EXPECTED_PREVIOUS = "Fibra Plus ISP";
-const NEXT_NAME = "Web+ Internet";
+const EXPECTED_PREVIOUS = ["Fibra Plus ISP", "Web+ Internet"];
+const NEXT_NAME = "Web+";
 
 function databaseUrl(env = process.env) {
   return env.DATABASE_URL ?? "postgresql://crm:crm@localhost:5432/isp_crm?schema=public";
 }
+
+export const REFERENCE_ORG_NEXT_NAME = NEXT_NAME;
+export const REFERENCE_ORG_PREVIOUS_NAMES = EXPECTED_PREVIOUS;
 
 export function assertLocalHost(connectionString) {
   const target = parseDatabaseTarget(connectionString);
@@ -39,7 +43,7 @@ export async function renameReferenceOrgDisplayName(client) {
   if (row.name === NEXT_NAME) {
     return { status: "already", id: row.id, slug: row.slug, name: row.name };
   }
-  if (row.name !== EXPECTED_PREVIOUS) {
+  if (!EXPECTED_PREVIOUS.includes(row.name)) {
     return {
       status: "skipped",
       id: row.id,
@@ -48,7 +52,7 @@ export async function renameReferenceOrgDisplayName(client) {
     };
   }
   const updated = await client.query(
-    `UPDATE "Tenant" SET name = $1, "updatedAt" = NOW() WHERE id = $2 AND slug = $3 AND name = $4 RETURNING id, name, slug`,
+    `UPDATE "Tenant" SET name = $1, "updatedAt" = NOW() WHERE id = $2 AND slug = $3 AND name = ANY($4::text[]) RETURNING id, name, slug`,
     [NEXT_NAME, row.id, EXPECTED_SLUG, EXPECTED_PREVIOUS],
   );
   if (updated.rowCount !== 1) {

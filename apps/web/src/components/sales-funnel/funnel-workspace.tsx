@@ -396,6 +396,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
 
       <FiltersBar
         compact={kind === "billing"}
+        boardDensity={kind === "sales" && view === "board"}
         filters={filters}
         members={members}
         onChange={setFilters}
@@ -412,16 +413,14 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
         </div>
       ) : null}
 
-      {view === "board" && metrics && !metricsLoading ? (
+      {kind === "billing" && view === "board" && metrics && !metricsLoading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "Abertas", value: String(metrics.totals.open) },
-            { label: "Ativadas", value: kind === "billing" ? "Indisponível" : String(metrics.totals.activatedInPeriod) },
-            { label: "Sucessos", value: kind === "billing" ? "Indisponível" : String(metrics.totals.successInPeriod ?? 0) },
-            { label: "Conversão em ativação", value: kind === "billing" ? "Indisponível" : formatPercent(metrics.totals.overallConversionRate) === "—" ? "sem base" : formatPercent(metrics.totals.overallConversionRate) },
-            ...(kind === "billing"
-              ? [{ label: "Valor estimado", value: formatCurrency(metrics.totals.estimatedValueCents) }]
-              : []),
+            { label: "Ativadas", value: "Indisponível" },
+            { label: "Sucessos", value: "Indisponível" },
+            { label: "Conversão em ativação", value: "Indisponível" },
+            { label: "Valor estimado", value: formatCurrency(metrics.totals.estimatedValueCents) },
           ].map((item) => (
             <div
               key={item.label}
@@ -435,6 +434,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
       ) : null}
 
       {view === "metrics" ? (
+        <div id="funnel-panel-metrics" role="tabpanel" aria-labelledby="funnel-tab-metrics">
         <MetricsPanel
           metrics={metrics}
           loading={metricsLoading}
@@ -444,7 +444,10 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
             setView("board");
           }}
         />
-      ) : loading ? (
+        </div>
+      ) : (
+      <div id="funnel-panel-board" role="tabpanel" aria-labelledby="funnel-tab-board" className="space-y-4">
+      {loading ? (
         <p className="text-sm text-slate-400">Carregando quadro...</p>
       ) : !board || board.stages.every((stage) => stage.deals.length === 0) ? (
         <div className="rounded-3xl border border-dashed border-slate-800 px-6 py-16 text-center">
@@ -466,6 +469,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
           <KanbanBoard
             stages={board.stages}
             kind={kind}
+            compactLayout={kind === "sales"}
             onCreateInStage={(stageId) => openCreate(stageId)}
             onOpenDeal={(deal) => void openDealDetail(deal)}
             onMoveToStage={(deal, stageId) => {
@@ -529,7 +533,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
           />
           <DragOverlay>
             {activeDeal ? (
-              <div className="w-[280px]">
+              <div className={kind === "sales" ? "w-[200px]" : "w-[280px]"}>
                 <DealCard
                   deal={activeDeal}
                   kind={kind}
@@ -539,11 +543,33 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
                   onMarkLost={() => undefined}
                   onArchive={() => undefined}
                   dragging
+                  compactLayout={kind === "sales"}
                 />
               </div>
             ) : null}
           </DragOverlay>
         </DndContext>
+      )}
+
+      {kind === "sales" && metrics && !metricsLoading ? (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {[
+            { label: "Abertas", value: String(metrics.totals.open) },
+            { label: "Ativadas", value: String(metrics.totals.activatedInPeriod) },
+            { label: "Sucessos", value: String(metrics.totals.successInPeriod ?? 0) },
+            { label: "Conversão em ativação", value: formatPercent(metrics.totals.overallConversionRate) === "—" ? "sem base" : formatPercent(metrics.totals.overallConversionRate) },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-2xl border border-slate-800 bg-slate-950/50 px-4 py-3"
+            >
+              <p className="text-xs text-slate-500">{item.label}</p>
+              <p className="mt-1 text-lg font-semibold text-white">{item.value}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      </div>
       )}
 
       <DealFormDialog

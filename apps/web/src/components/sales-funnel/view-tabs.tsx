@@ -30,6 +30,8 @@ export function ViewTabs({ view, onChange }: ViewTabsProps) {
             key={tab.id}
             type="button"
             role="tab"
+            id={`funnel-tab-${tab.id}`}
+            aria-controls={`funnel-panel-${tab.id}`}
             aria-selected={active}
             className={cn(
               "inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition",
