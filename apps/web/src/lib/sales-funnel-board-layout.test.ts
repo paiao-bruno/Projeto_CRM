@@ -47,7 +47,8 @@ describe("Quadro compacto e nomenclatura institucional", () => {
     assert.match(workspace, /id="funnel-panel-metrics"/);
     const board = read("src/components/sales-funnel/kanban-board.tsx");
     assert.match(board, /min-w-\[280px\] max-w-\[320px\]/);
-    assert.match(board, /min-w-\[180px\] max-w-\[220px\]/);
+    assert.match(board, /min-w-\[180px\] flex-1/);
+    assert.doesNotMatch(workspace, /board\.stages\.every\(\(stage\) => stage\.deals\.length === 0\)/);
     void summaries;
   });
 });

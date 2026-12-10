@@ -376,17 +376,22 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
   const totalDeals = board?.stages.reduce((sum, stage) => sum + stage.count, 0) ?? 0;
 
   return (
-    <div className="space-y-6 p-4 lg:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className={kind === "sales" ? "space-y-4 p-4 lg:px-6 lg:py-5" : "space-y-6 p-4 lg:p-8"}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-white">{copy.pageTitle}</h1>
+          <h1 className={`font-bold text-white ${kind === "sales" ? "text-2xl" : "text-3xl"}`}>{copy.pageTitle}</h1>
           <p className="mt-1 text-sm text-slate-400">
             {copy.pageSubtitle}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {kind === "sales" ? <ViewTabs view={view} onChange={setView} /> : null}
-          <Badge variant="blue">{copy.badgeLabel(totalDeals)}</Badge>
+          <Badge
+            variant={kind === "sales" ? "slate" : "blue"}
+            className={kind === "sales" ? "rounded-full px-3 py-1.5" : undefined}
+          >
+            {copy.badgeLabel(totalDeals)}
+          </Badge>
           <Button ref={createButtonRef} onClick={() => openCreate()}>
             <Plus size={16} />
             {copy.createButton}
@@ -449,7 +454,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
       <div id="funnel-panel-board" role="tabpanel" aria-labelledby="funnel-tab-board" className="space-y-4">
       {loading ? (
         <p className="text-sm text-slate-400">Carregando quadro...</p>
-      ) : !board || board.stages.every((stage) => stage.deals.length === 0) ? (
+      ) : !board ? (
         <div className="rounded-3xl border border-dashed border-slate-800 px-6 py-16 text-center">
           <p className="text-lg font-medium text-white">{copy.emptyTitle}</p>
           <p className="mt-2 text-sm text-slate-400">
@@ -533,7 +538,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
           />
           <DragOverlay>
             {activeDeal ? (
-              <div className={kind === "sales" ? "w-[200px]" : "w-[280px]"}>
+              <div className={kind === "sales" ? "w-[min(100%,220px)]" : "w-[280px]"}>
                 <DealCard
                   deal={activeDeal}
                   kind={kind}
@@ -552,7 +557,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
       )}
 
       {kind === "sales" && metrics && !metricsLoading ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
             { label: "Abertas", value: String(metrics.totals.open) },
             { label: "Ativadas", value: String(metrics.totals.activatedInPeriod) },
@@ -561,10 +566,10 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
           ].map((item) => (
             <div
               key={item.label}
-              className="rounded-2xl border border-slate-800 bg-slate-950/50 px-4 py-3"
+              className="rounded-2xl border border-slate-800 bg-slate-950/40 px-4 py-4"
             >
-              <p className="text-xs text-slate-500">{item.label}</p>
-              <p className="mt-1 text-lg font-semibold text-white">{item.value}</p>
+              <p className="text-sm text-slate-400">{item.label}</p>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-white">{item.value}</p>
             </div>
           ))}
         </div>

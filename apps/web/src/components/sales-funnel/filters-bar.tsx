@@ -67,14 +67,15 @@ export function FiltersBar({
 
   const dense = boardDensity;
   const fieldHeight = dense ? "h-9" : "h-11";
+  const labelClass = dense ? "text-xs text-slate-400" : undefined;
   const selectClass = cn(
     "w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy",
     fieldHeight,
   );
 
   const searchField = (
-    <div className={dense ? "min-w-[200px] max-w-[240px] flex-[1_1_200px]" : "min-w-[220px] flex-1"}>
-      <Label htmlFor="search">Pesquisar</Label>
+    <div className={dense ? "min-w-[180px]" : "min-w-[220px] flex-1"}>
+      <Label htmlFor="search" className={labelClass}>Pesquisar</Label>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
         <Input
@@ -89,8 +90,8 @@ export function FiltersBar({
   );
 
   const stageField = (
-    <div className={dense ? "min-w-[110px] max-w-[140px] flex-[0_1_140px]" : undefined}>
-      <Label htmlFor="stageCode">Etapa</Label>
+    <div className={dense ? "min-w-0" : undefined}>
+      <Label htmlFor="stageCode" className={labelClass}>Etapa</Label>
       <select
         id="stageCode"
         className={cn(selectClass, !dense && "min-w-40")}
@@ -108,8 +109,8 @@ export function FiltersBar({
   );
 
   const ownerField = (
-    <div className={dense ? "min-w-[120px] max-w-[150px] flex-[0_1_150px]" : undefined}>
-      <Label htmlFor="ownerMemberId">Responsável</Label>
+    <div className={dense ? "min-w-0" : undefined}>
+      <Label htmlFor="ownerMemberId" className={labelClass}>Responsável</Label>
       <select
         id="ownerMemberId"
         className={cn(selectClass, !dense && "min-w-44")}
@@ -127,8 +128,8 @@ export function FiltersBar({
   );
 
   const priorityField = (
-    <div className={dense ? "min-w-[100px] max-w-[130px] flex-[0_1_130px]" : undefined}>
-      <Label htmlFor="priority">Prioridade</Label>
+    <div className={dense ? "min-w-0" : undefined}>
+      <Label htmlFor="priority" className={labelClass}>Prioridade</Label>
       <select
         id="priority"
         className={cn(selectClass, !dense && "min-w-36")}
@@ -148,8 +149,8 @@ export function FiltersBar({
   );
 
   const fromField = (
-    <div className={dense ? "min-w-[135px] max-w-[160px] flex-[0_1_160px]" : undefined}>
-      <Label htmlFor="createdFrom">Período inicial</Label>
+    <div className={dense ? "min-w-0" : undefined}>
+      <Label htmlFor="createdFrom" className={labelClass}>Período inicial</Label>
       <Input
         id="createdFrom"
         type="date"
@@ -163,8 +164,8 @@ export function FiltersBar({
   );
 
   const toField = (
-    <div className={dense ? "min-w-[135px] max-w-[160px] flex-[0_1_160px]" : undefined}>
-      <Label htmlFor="createdTo">Período final</Label>
+    <div className={dense ? "min-w-0" : undefined}>
+      <Label htmlFor="createdTo" className={labelClass}>Período final</Label>
       <Input
         id="createdTo"
         type="date"
@@ -183,7 +184,11 @@ export function FiltersBar({
       variant="secondary"
       onClick={onRefresh}
       disabled={loading}
-      className={dense ? "h-9 min-w-[95px] max-w-[115px] px-3" : undefined}
+      className={
+        dense
+          ? "h-9 shrink-0 border-[var(--vx-primary)] bg-transparent px-3 text-[var(--vx-primary)] hover:bg-[var(--vx-primary)]/10"
+          : undefined
+      }
     >
       <RefreshCcw size={16} />
       Atualizar
@@ -191,18 +196,24 @@ export function FiltersBar({
   );
 
   return (
-    <div className={cn("rounded-3xl border border-slate-800 bg-slate-950/50 p-4", dense ? "space-y-2" : "space-y-4")}>
-      <div className={cn("flex flex-wrap items-end", dense ? "gap-2.5" : "gap-3")}>
+    <div className={cn("rounded-2xl border border-slate-800 bg-slate-950/50", dense ? "space-y-2 px-3 py-2.5" : "space-y-4 p-4 rounded-3xl")}>
+      <div
+        className={cn(
+          dense
+            ? "grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2 min-[1480px]:grid-cols-[minmax(200px,1.7fr)_minmax(110px,0.9fr)_minmax(120px,1fr)_minmax(100px,0.85fr)_minmax(140px,1fr)_minmax(140px,1fr)_auto]"
+            : "flex flex-wrap items-end gap-3",
+        )}
+      >
         {searchField}
         {stageField}
         {ownerField}
         {priorityField}
         {fromField}
         {toField}
-        <div className={cn("flex", dense ? "min-w-[95px] items-end" : "gap-2")}>{refreshButton}</div>
+        <div className={cn("flex", dense ? "items-end" : "gap-2")}>{refreshButton}</div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-4 text-sm text-slate-400">
+      <div className={cn("flex flex-wrap items-center text-slate-400", dense ? "gap-x-5 gap-y-1 text-xs" : "gap-4 text-sm")}>
         <label className="flex items-center gap-2">
           <input
             type="checkbox"

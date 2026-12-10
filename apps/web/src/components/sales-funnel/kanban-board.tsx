@@ -53,10 +53,10 @@ function KanbanColumn({
   return (
     <section
       ref={setNodeRef}
-      className={`flex h-full flex-col rounded-3xl border bg-slate-950/40 ${
+      className={`flex h-full flex-col border bg-slate-950/40 ${
         compactLayout
-          ? "w-[200px] min-w-[180px] max-w-[220px] shrink-0"
-          : "min-w-[280px] max-w-[320px]"
+          ? "min-w-[180px] flex-1 rounded-2xl"
+          : "min-w-[280px] max-w-[320px] rounded-3xl"
       } ${isOver ? "border-emerald-400/50 ring-1 ring-emerald-400/20" : "border-slate-800"}`}
       aria-label={`Coluna ${stage.name}`}
     >
@@ -72,15 +72,18 @@ function KanbanColumn({
               : undefined
         }
       >
-        <div>
-          <h2 className="font-semibold text-white">{stage.name}</h2>
-          {stageHelp ? <p className="text-xs text-slate-500">{stageHelp}</p> : null}
+        <div className="min-w-0">
+          <h2 className={`font-semibold leading-tight text-white ${compactLayout ? "text-sm" : ""}`}>
+            {stage.name}
+          </h2>
+          {!compactLayout && stageHelp ? <p className="text-xs text-slate-500">{stageHelp}</p> : null}
           <p className="text-xs text-slate-500">{copy.columnCount(stage.count)}</p>
         </div>
         <Button
           size="sm"
           variant="ghost"
           aria-label={copy.columnCreateAria(stage.name)}
+          className={compactLayout ? "h-7 w-7 shrink-0 p-0 text-[var(--vx-primary)] hover:text-[var(--vx-primary)]" : undefined}
           onClick={() => onCreateInStage(stage.id)}
         >
           <Plus size={16} />
@@ -91,11 +94,19 @@ function KanbanColumn({
         items={stage.deals.map((deal) => deal.id)}
         strategy={verticalListSortingStrategy}
       >
-        <div className={`flex-1 overflow-y-auto ${compactLayout ? "space-y-2 p-2" : "space-y-3 p-3"}`}>
+        <div
+          className={`flex-1 ${
+            compactLayout ? "space-y-2 overflow-visible p-2" : "space-y-3 overflow-y-auto p-3"
+          }`}
+        >
           {stage.deals.length === 0 ? (
-            <p className={`rounded-2xl border border-dashed border-slate-800 px-3 text-center text-sm text-slate-500 ${
-              compactLayout ? "min-h-[4.5rem] py-5" : "py-6"
-            }`}>
+            <p
+              className={
+                compactLayout
+                  ? "px-1 py-6 text-center text-xs leading-snug text-slate-500"
+                  : "rounded-2xl border border-dashed border-slate-800 px-3 py-6 text-center text-sm text-slate-500"
+              }
+            >
               {copy.emptyColumn}
             </p>
           ) : (
@@ -118,11 +129,11 @@ function KanbanColumn({
         </div>
       </SortableContext>
 
-      <div className={`border-t border-slate-800 ${compactLayout ? "p-2" : "p-3"}`}>
+      <div className={compactLayout ? "p-1.5" : "border-t border-slate-800 p-3"}>
         <button
           type="button"
-          className={`flex w-full items-center gap-2 rounded-xl text-sm text-slate-400 transition hover:bg-slate-900 hover:text-white ${
-            compactLayout ? "px-2 py-1.5" : "px-3 py-2"
+          className={`flex w-full items-center gap-2 rounded-xl text-slate-400 transition hover:bg-slate-900 hover:text-white ${
+            compactLayout ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"
           }`}
           onClick={() => onCreateInStage(stage.id)}
         >
@@ -162,8 +173,8 @@ export function KanbanBoard({
   const allStages = stages.map(({ deals: _deals, count: _count, ...stage }) => stage);
 
   return (
-    <div className="overflow-x-auto pb-2">
-      <div className={`flex ${compactLayout ? "min-h-[360px] gap-2.5" : "min-h-[520px] gap-4"}`}>
+    <div className="overflow-x-auto overflow-y-visible pb-1">
+      <div className={`flex w-full items-stretch ${compactLayout ? "gap-2.5" : "min-h-[520px] gap-4"}`}>
         {stages.map((stage) => (
           <KanbanColumn
             key={stage.id}
