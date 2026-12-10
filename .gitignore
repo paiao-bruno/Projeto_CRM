@@ -6,6 +6,8 @@ coverage/
 .env
 .env.local
 .env.*.local
+.env.production
+.env.production.isolated
 apps/web/.jwt-secret.local
 
 # Local storage for development uploads
