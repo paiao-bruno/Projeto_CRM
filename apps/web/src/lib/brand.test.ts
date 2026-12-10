@@ -19,10 +19,11 @@ describe("marca e tema centralizados", () => {
   });
 
   it("nome da marca vem de um unico lugar", () => {
-    assert.equal(BRAND.name, "Vértice");
+    assert.equal(BRAND.name, "Web+ Internet");
+    assert.equal(BRAND.initial, "W+");
   });
 
-  it("login usa a marca Vértice, não ISP CRM SaaS", () => {
+  it("login usa a marca Web+ Internet, não ISP CRM SaaS", () => {
     const login = readFileSync(join(process.cwd(), "src/app/login/page.tsx"), "utf8");
     assert.doesNotMatch(login, /ISP CRM SaaS/);
     assert.match(login, /AuthLayout/);

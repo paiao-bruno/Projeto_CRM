@@ -2,7 +2,7 @@
 @import "./theme.css";
 
 /*
- * Paleta única (Vértice): marinho, dourado e branco quente.
+ * Paleta única (marinho, dourado e branco quente).
  * Utilitários slate/emerald/white das telas herdadas apontam para estes tokens.
  */
 @theme {

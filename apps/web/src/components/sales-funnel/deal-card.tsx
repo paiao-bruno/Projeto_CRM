@@ -146,7 +146,7 @@ export function DealCard({
         {deal.entrySource ? (
           <span className="text-xs text-slate-500">{deal.entrySource}</span>
         ) : null}
-        {deal.valueCents > 0 ? (
+        {resolvedKind === "billing" && deal.valueCents > 0 ? (
           <span className="text-xs font-medium text-emerald-300">
             {formatCurrency(deal.valueCents)}
           </span>

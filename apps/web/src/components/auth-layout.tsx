@@ -7,7 +7,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
     <main className="flex min-h-screen items-center justify-center p-6" style={{ background: "var(--vx-bg)" }}>
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold text-white" style={{ background: "var(--vx-primary)" }} aria-hidden>
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl text-xs font-bold text-white" style={{ background: "var(--vx-primary)" }} aria-hidden>
             {BRAND.initial}
           </span>
           <div>

@@ -11,6 +11,7 @@ type MetricsPanelProps = {
   metrics: SalesFunnelMetrics | null;
   loading?: boolean;
   onSelectStage?: (stageCode: string) => void;
+  showEstimatedValue?: boolean;
 };
 
 function MetricCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -27,7 +28,12 @@ function MetricCard({ label, value, hint }: { label: string; value: string; hint
   );
 }
 
-export function MetricsPanel({ metrics, loading = false, onSelectStage }: MetricsPanelProps) {
+export function MetricsPanel({
+  metrics,
+  loading = false,
+  onSelectStage,
+  showEstimatedValue = false,
+}: MetricsPanelProps) {
   if (loading) {
     return <p className="text-sm text-slate-400">Carregando indicadores...</p>;
   }
@@ -65,10 +71,12 @@ export function MetricsPanel({ metrics, loading = false, onSelectStage }: Metric
           label="Receita recebida (confirmações válidas)"
           value={formatCurrency(metrics.totals.receivedRevenueCents ?? 0)}
         />
-        <MetricCard
-          label="Valor estimado total"
-          value={formatCurrency(metrics.totals.estimatedValueCents)}
-        />
+        {showEstimatedValue ? (
+          <MetricCard
+            label="Valor estimado total"
+            value={formatCurrency(metrics.totals.estimatedValueCents)}
+          />
+        ) : null}
         <MetricCard
           label="Próxima ação atrasada"
           value={String(metrics.totals.overdueNextAction)}

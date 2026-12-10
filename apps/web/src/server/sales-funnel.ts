@@ -18,6 +18,7 @@ import type { ServerAuthUser } from "./auth";
 import { recordDealConversion } from "./funnel-commercial-events";
 import { HttpError } from "./http";
 import { getPrisma } from "./prisma";
+import { resolveClientTypeWrite, resolveContactTypeWrite } from "../lib/deal-classification";
 
 type DealFilters = {
   board?: string;
@@ -128,6 +129,8 @@ class SalesFunnelService {
 
     const campaignId = kind === "billing" ? null : await this.resolveCampaignId(user.tenantId, dto);
     const origin = kind === "billing" ? null : await this.resolveSaleOrigin(user.tenantId, dto, null);
+    const clientType = this.requireClassification(resolveClientTypeWrite(dto.clientType, null));
+    const contactType = this.requireClassification(resolveContactTypeWrite(dto.contactType, null));
 
     const deal = await this.prisma.deal.create({
       data: {
@@ -137,9 +140,9 @@ class SalesFunnelService {
         title: dto.title.trim(),
         phone: this.normalizeOptional(dto.phone),
         email: this.normalizeOptional(dto.email),
-        clientType: this.normalizeOptional(dto.clientType),
+        clientType,
         entrySource: this.normalizeOptional(dto.entrySource) ?? origin?.name ?? null,
-        contactType: this.normalizeOptional(dto.contactType),
+        contactType,
         city: this.normalizeOptional(dto.city),
         neighborhood: this.normalizeOptional(dto.neighborhood),
         priority: dto.priority ?? DealPriority.MEDIUM,
@@ -185,9 +188,13 @@ class SalesFunnelService {
     if (dto.title !== undefined) data.title = dto.title.trim();
     if (dto.phone !== undefined) data.phone = this.normalizeOptional(dto.phone);
     if (dto.email !== undefined) data.email = this.normalizeOptional(dto.email);
-    if (dto.clientType !== undefined) data.clientType = this.normalizeOptional(dto.clientType);
+    const clientTypeWrite = resolveClientTypeWrite(dto.clientType, existing.clientType);
+    if (clientTypeWrite.status === "reject") throw new HttpError(422, clientTypeWrite.message);
+    if (clientTypeWrite.status === "ok") data.clientType = clientTypeWrite.value;
     if (dto.entrySource !== undefined) data.entrySource = this.normalizeOptional(dto.entrySource);
-    if (dto.contactType !== undefined) data.contactType = this.normalizeOptional(dto.contactType);
+    const contactTypeWrite = resolveContactTypeWrite(dto.contactType, existing.contactType);
+    if (contactTypeWrite.status === "reject") throw new HttpError(422, contactTypeWrite.message);
+    if (contactTypeWrite.status === "ok") data.contactType = contactTypeWrite.value;
     if (dto.city !== undefined) data.city = this.normalizeOptional(dto.city);
     if (dto.neighborhood !== undefined) data.neighborhood = this.normalizeOptional(dto.neighborhood);
     if (dto.priority !== undefined) data.priority = dto.priority;
@@ -921,6 +928,12 @@ class SalesFunnelService {
   private normalizeOptional(value?: string | null) {
     const trimmed = value?.trim();
     return trimmed ? trimmed : null;
+  }
+
+  private requireClassification(result: ReturnType<typeof resolveClientTypeWrite>) {
+    if (result.status === "reject") throw new HttpError(422, result.message);
+    if (result.status === "omit") return null;
+    return result.value;
   }
 
   private async nextPosition(tenantId: string, stageId: string) {

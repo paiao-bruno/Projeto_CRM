@@ -27,6 +27,12 @@ import {
   type FunnelBoardKind,
 } from "@/lib/funnel-board-kind";
 import { useResolvedFunnelBoardKind } from "@/lib/use-funnel-board-kind";
+import {
+  DEAL_CLIENT_TYPES,
+  DEAL_CONTACT_TYPES,
+  isAllowedClientType,
+  isAllowedContactType,
+} from "@/lib/deal-classification";
 
 export type DealFormValues = {
   title: string;
@@ -90,20 +96,25 @@ function toFormValues(deal: DealSummary): DealFormValues {
   };
 }
 
-function toPayload(form: DealFormValues, kind: FunnelBoardKind = "sales") {
-  return {
+function classificationField(current: string, original: string | null | undefined) {
+  const previous = original ?? "";
+  if (current === previous) return undefined;
+  return current || null;
+}
+
+function toPayload(
+  form: DealFormValues,
+  kind: FunnelBoardKind = "sales",
+  original?: DealSummary | null,
+) {
+  const payload: Record<string, unknown> = {
     title: form.title,
     phone: form.phone || undefined,
     email: form.email || undefined,
-    clientType: form.clientType || undefined,
     entrySource: form.entrySource || undefined,
-    contactType: form.contactType || undefined,
     city: form.city || undefined,
     neighborhood: form.neighborhood || undefined,
     priority: form.priority,
-    valueCents: form.valueCents
-      ? Math.round(Number(form.valueCents.replace(",", ".")) * 100)
-      : 0,
     ownerMemberId: form.ownerMemberId || undefined,
     nextAction: form.nextAction || undefined,
     nextActionAt: form.nextActionAt ? new Date(form.nextActionAt).toISOString() : undefined,
@@ -112,6 +123,21 @@ function toPayload(form: DealFormValues, kind: FunnelBoardKind = "sales") {
     ...(kind === "billing" ? { board: "billing" as const } : {}),
     ...commercialAttributionPayload(kind, form.campaignId, form.saleOriginId),
   };
+  if (original) {
+    const clientType = classificationField(form.clientType, original.clientType);
+    const contactType = classificationField(form.contactType, original.contactType);
+    if (clientType !== undefined) payload.clientType = clientType;
+    if (contactType !== undefined) payload.contactType = contactType;
+  } else {
+    if (form.clientType) payload.clientType = form.clientType;
+    if (form.contactType) payload.contactType = form.contactType;
+  }
+  if (kind === "billing") {
+    payload.valueCents = form.valueCents
+      ? Math.round(Number(form.valueCents.replace(",", ".")) * 100)
+      : 0;
+  }
+  return payload;
 }
 
 type DealFormDialogProps = {
@@ -124,7 +150,7 @@ type DealFormDialogProps = {
   saving?: boolean;
   error?: string;
   onClose: () => void;
-  onSubmit: (payload: ReturnType<typeof toPayload>, version?: number) => Promise<void>;
+  onSubmit: (payload: Record<string, unknown>, version?: number) => Promise<void>;
 };
 
 export function DealFormDialog({
@@ -160,7 +186,7 @@ export function DealFormDialog({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    await onSubmit(toPayload(form, resolvedKind), initialDeal?.version);
+    await onSubmit(toPayload(form, resolvedKind, initialDeal), initialDeal?.version);
   }
 
   return (
@@ -206,11 +232,30 @@ export function DealFormDialog({
             </div>
             <div>
               <Label htmlFor="clientType">Tipo de cliente</Label>
-              <Input
+              <select
                 id="clientType"
+                className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
                 value={form.clientType}
                 onChange={(event) => setForm({ ...form, clientType: event.target.value })}
-              />
+                aria-label="Tipo de cliente"
+              >
+                <option value="">Selecione...</option>
+                {initialDeal?.clientType && !isAllowedClientType(initialDeal.clientType) ? (
+                  <option value={initialDeal.clientType}>
+                    {initialDeal.clientType} (histórico)
+                  </option>
+                ) : null}
+                {DEAL_CLIENT_TYPES.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+              {initialDeal?.clientType && !isAllowedClientType(initialDeal.clientType) ? (
+                <p className="mt-1 text-xs text-slate-500">
+                  Valor histórico preservado até você escolher Pessoa Jurídica ou Pessoa Física.
+                </p>
+              ) : null}
             </div>
             <div>
               <Label htmlFor="entrySource">Meio de entrada</Label>
@@ -252,11 +297,30 @@ export function DealFormDialog({
             ) : null}
             <div>
               <Label htmlFor="contactType">Tipo de contato</Label>
-              <Input
+              <select
                 id="contactType"
+                className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
                 value={form.contactType}
                 onChange={(event) => setForm({ ...form, contactType: event.target.value })}
-              />
+                aria-label="Tipo de contato"
+              >
+                <option value="">Selecione...</option>
+                {initialDeal?.contactType && !isAllowedContactType(initialDeal.contactType) ? (
+                  <option value={initialDeal.contactType}>
+                    {initialDeal.contactType} (histórico)
+                  </option>
+                ) : null}
+                {DEAL_CONTACT_TYPES.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+              {initialDeal?.contactType && !isAllowedContactType(initialDeal.contactType) ? (
+                <p className="mt-1 text-xs text-slate-500">
+                  Valor histórico preservado até você escolher Receptivo ou Ativo.
+                </p>
+              ) : null}
             </div>
             <div>
               <Label htmlFor="city">Cidade</Label>
@@ -307,6 +371,7 @@ export function DealFormDialog({
                 ))}
               </select>
             </div>
+            {resolvedKind === "billing" ? (
             <div>
               <Label htmlFor="valueCents">Valor estimado (R$)</Label>
               <Input
@@ -316,6 +381,7 @@ export function DealFormDialog({
                 onChange={(event) => setForm({ ...form, valueCents: event.target.value })}
               />
             </div>
+            ) : null}
             {mode === "create" ? (
               <div>
                 <Label htmlFor="stageCode">Etapa inicial</Label>

@@ -419,7 +419,9 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
             { label: "Ativadas", value: kind === "billing" ? "Indisponível" : String(metrics.totals.activatedInPeriod) },
             { label: "Sucessos", value: kind === "billing" ? "Indisponível" : String(metrics.totals.successInPeriod ?? 0) },
             { label: "Conversão em ativação", value: kind === "billing" ? "Indisponível" : formatPercent(metrics.totals.overallConversionRate) === "—" ? "sem base" : formatPercent(metrics.totals.overallConversionRate) },
-            { label: "Valor estimado", value: formatCurrency(metrics.totals.estimatedValueCents) },
+            ...(kind === "billing"
+              ? [{ label: "Valor estimado", value: formatCurrency(metrics.totals.estimatedValueCents) }]
+              : []),
           ].map((item) => (
             <div
               key={item.label}
@@ -436,6 +438,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
         <MetricsPanel
           metrics={metrics}
           loading={metricsLoading}
+          showEstimatedValue={kind === "billing"}
           onSelectStage={(stageCode) => {
             setFilters((current) => ({ ...current, stageCode }));
             setView("board");
