@@ -27,6 +27,8 @@ describe("marca e tema centralizados", () => {
     const login = readFileSync(join(process.cwd(), "src/app/login/page.tsx"), "utf8");
     assert.doesNotMatch(login, /ISP CRM SaaS/);
     assert.match(login, /AuthLayout/);
+    assert.match(login, /Criar conta/);
+    assert.match(login, /href="\/register"/);
     const layout = readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8");
     assert.match(layout, /BRAND\.name/);
   });
