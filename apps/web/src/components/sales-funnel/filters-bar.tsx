@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCcw, Search, X } from "lucide-react";
+import "./sales-funnel-board.css";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -74,7 +75,7 @@ export function FiltersBar({
   );
 
   const searchField = (
-    <div className={dense ? "min-w-[180px]" : "min-w-[220px] flex-1"}>
+    <div className={dense ? undefined : "min-w-[220px] flex-1"}>
       <Label htmlFor="search" className={labelClass}>Pesquisar</Label>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
@@ -186,7 +187,7 @@ export function FiltersBar({
       disabled={loading}
       className={
         dense
-          ? "h-9 shrink-0 border-[var(--vx-primary)] bg-transparent px-3 text-[var(--vx-primary)] hover:bg-[var(--vx-primary)]/10"
+          ? "h-9 w-full shrink-0 border-slate-700 bg-[var(--vx-input)] px-4 text-slate-200 hover:bg-slate-800"
           : undefined
       }
     >
@@ -196,14 +197,8 @@ export function FiltersBar({
   );
 
   return (
-    <div className={cn("rounded-2xl border border-slate-800 bg-slate-950/50", dense ? "space-y-2 px-3 py-2.5" : "space-y-4 p-4 rounded-3xl")}>
-      <div
-        className={cn(
-          dense
-            ? "grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2 min-[1480px]:grid-cols-[minmax(200px,1.7fr)_minmax(110px,0.9fr)_minmax(120px,1fr)_minmax(100px,0.85fr)_minmax(140px,1fr)_minmax(140px,1fr)_auto]"
-            : "flex flex-wrap items-end gap-3",
-        )}
-      >
+    <div className={cn("rounded-2xl border border-slate-800 bg-slate-950/50", dense ? "space-y-3 px-3.5 py-3.5" : "space-y-4 rounded-3xl p-4")}>
+      <div className={dense ? "sf-filters-row" : "flex flex-wrap items-end gap-3"}>
         {searchField}
         {stageField}
         {ownerField}

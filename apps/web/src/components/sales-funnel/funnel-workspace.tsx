@@ -27,6 +27,7 @@ import {
 import { FiltersBar } from "@/components/sales-funnel/filters-bar";
 import { MetricsPanel } from "@/components/sales-funnel/metrics-panel";
 import { ViewTabs, type SalesFunnelView } from "@/components/sales-funnel/view-tabs";
+import "@/components/sales-funnel/sales-funnel-board.css";
 import { formatCurrency, formatPercent } from "@/lib/sales-funnel-utils";
 import { funnelBoardCopy, showsCommercialAttribution, type FunnelBoardKind } from "@/lib/funnel-board-kind";
 import { api } from "@/lib/api";
@@ -376,10 +377,10 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
   const totalDeals = board?.stages.reduce((sum, stage) => sum + stage.count, 0) ?? 0;
 
   return (
-    <div className={kind === "sales" ? "space-y-4 p-4 lg:px-6 lg:py-5" : "space-y-6 p-4 lg:p-8"}>
+    <div className={kind === "sales" ? "space-y-6 p-0" : "space-y-6 p-4 lg:p-8"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className={`font-bold text-white ${kind === "sales" ? "text-2xl" : "text-3xl"}`}>{copy.pageTitle}</h1>
+          <h1 className={`font-bold tracking-tight text-white ${kind === "sales" ? "text-[1.75rem] leading-8" : "text-3xl"}`}>{copy.pageTitle}</h1>
           <p className="mt-1 text-sm text-slate-400">
             {copy.pageSubtitle}
           </p>
@@ -451,7 +452,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
         />
         </div>
       ) : (
-      <div id="funnel-panel-board" role="tabpanel" aria-labelledby="funnel-tab-board" className="space-y-4">
+      <div id="funnel-panel-board" role="tabpanel" aria-labelledby="funnel-tab-board" className={kind === "sales" ? "space-y-7" : "space-y-4"}>
       {loading ? (
         <p className="text-sm text-slate-400">Carregando quadro...</p>
       ) : !board ? (
@@ -557,7 +558,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
       )}
 
       {kind === "sales" && metrics && !metricsLoading ? (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="sf-summary-grid">
           {[
             { label: "Abertas", value: String(metrics.totals.open) },
             { label: "Ativadas", value: String(metrics.totals.activatedInPeriod) },
@@ -566,10 +567,10 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
           ].map((item) => (
             <div
               key={item.label}
-              className="rounded-2xl border border-slate-800 bg-slate-950/40 px-4 py-4"
+              className="rounded-2xl border border-slate-800 bg-slate-950/40 px-5 py-4"
             >
-              <p className="text-sm text-slate-400">{item.label}</p>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-white">{item.value}</p>
+              <p className="text-[15px] text-slate-400">{item.label}</p>
+              <p className="mt-3 text-[1.75rem] font-semibold leading-none tracking-tight text-white">{item.value}</p>
             </div>
           ))}
         </div>

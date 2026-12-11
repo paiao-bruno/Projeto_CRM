@@ -13,6 +13,7 @@ import { billingStageMeta } from "@/lib/billing-collection.constants";
 import { funnelBoardCopy, type FunnelBoardKind } from "@/lib/funnel-board-kind";
 import { useResolvedFunnelBoardKind } from "@/lib/use-funnel-board-kind";
 import { DealCard } from "./deal-card";
+import "./sales-funnel-board.css";
 
 type KanbanColumnProps = {
   stage: DealStage & { deals: DealSummary[]; count: number };
@@ -53,23 +54,32 @@ function KanbanColumn({
   return (
     <section
       ref={setNodeRef}
-      className={`flex h-full flex-col border bg-slate-950/40 ${
+      className={`relative flex h-full flex-col border bg-slate-950/40 ${
         compactLayout
-          ? "min-w-[180px] flex-1 rounded-2xl"
+          ? "sf-kanban-column rounded-2xl"
           : "min-w-[280px] max-w-[320px] rounded-3xl"
       } ${isOver ? "border-emerald-400/50 ring-1 ring-emerald-400/20" : "border-slate-800"}`}
       aria-label={`Coluna ${stage.name}`}
     >
+      {compactLayout && (stageAccent || stage.color) ? (
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-1 rounded-t-2xl"
+          style={{ background: stageAccent ?? stage.color ?? undefined }}
+          aria-hidden
+        />
+      ) : null}
       <header
         className={`flex items-center justify-between gap-2 border-b border-slate-800 ${
-          compactLayout ? "px-2.5 py-2" : "px-4 py-3"
+          compactLayout ? "px-3 py-2.5" : "px-4 py-3"
         }`}
         style={
-          stageAccent
-            ? { borderTop: `3px solid ${stageAccent}` }
-            : stage.color
-              ? { borderTop: `3px solid ${stage.color}` }
-              : undefined
+          compactLayout
+            ? undefined
+            : stageAccent
+              ? { borderTop: `3px solid ${stageAccent}` }
+              : stage.color
+                ? { borderTop: `3px solid ${stage.color}` }
+                : undefined
         }
       >
         <div className="min-w-0">
@@ -103,7 +113,7 @@ function KanbanColumn({
             <p
               className={
                 compactLayout
-                  ? "px-1 py-6 text-center text-xs leading-snug text-slate-500"
+                  ? "rounded-xl border border-dashed border-slate-700 px-2 py-3 text-center text-xs leading-snug text-slate-500"
                   : "rounded-2xl border border-dashed border-slate-800 px-3 py-6 text-center text-sm text-slate-500"
               }
             >
@@ -173,8 +183,18 @@ export function KanbanBoard({
   const allStages = stages.map(({ deals: _deals, count: _count, ...stage }) => stage);
 
   return (
-    <div className="overflow-x-auto overflow-y-visible pb-1">
-      <div className={`flex w-full items-stretch ${compactLayout ? "gap-2.5" : "min-h-[520px] gap-4"}`}>
+    <div className="min-w-0 overflow-x-auto overflow-y-visible pb-1">
+      <div
+        className={compactLayout ? "sf-kanban" : "flex min-h-[520px] w-full items-stretch gap-4"}
+        style={
+          compactLayout
+            ? {
+                gridTemplateColumns: `repeat(${Math.max(stages.length, 1)}, minmax(180px, 1fr))`,
+                minWidth: `min(100%, ${Math.max(stages.length, 1) * 180}px)`,
+              }
+            : undefined
+        }
+      >
         {stages.map((stage) => (
           <KanbanColumn
             key={stage.id}

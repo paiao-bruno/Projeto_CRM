@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useRequireAuth } from "@/components/auth-provider";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { BRAND } from "@/lib/brand";
+import { displayTenantName } from "@/lib/tenant-display";
 import { ALL_NAV_ITEMS, findActiveNavItem } from "@/lib/feature-flags";
 import { inboxApi } from "@/lib/inbox-client";
 
@@ -49,6 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const current = findActiveNavItem(pathname ?? "", ALL_NAV_ITEMS);
   const forbidden = Boolean(current?.permission && !user?.permissions?.includes(current.permission));
+  const orgName = displayTenantName(user?.tenantName);
 
   useEffect(() => {
     if (!current) {
@@ -93,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
         <div className="mt-auto pt-3 text-xs vx-muted">
           <p className="font-semibold" style={{ color: "var(--vx-text)" }}>
-            {user.tenantName}
+            {orgName}
           </p>
           <p>{user.role}</p>
         </div>
@@ -105,10 +107,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           style={{ borderColor: "var(--vx-border)", background: "var(--vx-header)" }}
         >
           <div>
-            <p className="text-sm font-semibold">{user.tenantName}</p>
+            <p className="text-sm font-semibold">{orgName}</p>
             {current ? (
               <p className="text-xs vx-muted" aria-label="Navegação">
-                {user.tenantName} / {current.label}
+                {orgName} / {current.label}
               </p>
             ) : null}
           </div>

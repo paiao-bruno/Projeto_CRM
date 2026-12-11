@@ -31,6 +31,8 @@ describe("Quadro compacto e nomenclatura institucional", () => {
       assert.ok(order[i] > order[i - 1], `ordem quebrada no índice ${i}`);
     }
     assert.match(filters, /boardDensity/);
+    assert.match(filters, /sf-filters-row/);
+    assert.doesNotMatch(filters, /sm:grid-cols-2/);
     assert.match(filters, /Incluir perdidas/);
     assert.match(filters, /Incluir arquivadas/);
   });
@@ -47,7 +49,11 @@ describe("Quadro compacto e nomenclatura institucional", () => {
     assert.match(workspace, /id="funnel-panel-metrics"/);
     const board = read("src/components/sales-funnel/kanban-board.tsx");
     assert.match(board, /min-w-\[280px\] max-w-\[320px\]/);
-    assert.match(board, /min-w-\[180px\] flex-1/);
+    assert.match(board, /sf-kanban/);
+    assert.match(board, /sf-kanban-column/);
+    const css = read("src/components/sales-funnel/sales-funnel-board.css");
+    assert.match(board, /repeat\(\$\{Math\.max\(stages\.length, 1\)\}/);
+    assert.match(css, /1\.85fr/);
     assert.doesNotMatch(workspace, /board\.stages\.every\(\(stage\) => stage\.deals\.length === 0\)/);
     void summaries;
   });

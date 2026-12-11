@@ -79,7 +79,7 @@ export function DealCard({
       }}
       className={cn(
         "rounded-2xl border shadow-sm transition",
-        compactLayout ? "p-2" : "p-3",
+        compactLayout ? "p-2.5" : "p-3",
         stageAccent ? undefined : "border-slate-800 bg-slate-900/80",
         (isDragging || dragging) && "opacity-60 ring-2 ring-emerald-400/40",
       )}

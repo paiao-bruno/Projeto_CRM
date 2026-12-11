@@ -13,6 +13,7 @@ describe("identidade Web+ Internet e Funil", () => {
     assert.doesNotMatch(brand, /Vértice/);
     const shell = read("src/components/app-shell.tsx");
     assert.match(shell, /BRAND\.name/);
+    assert.match(shell, /displayTenantName/);
     assert.match(shell, /SidebarNav/);
   });
 

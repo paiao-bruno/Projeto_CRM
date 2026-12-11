@@ -18,7 +18,7 @@ export function ViewTabs({ view, onChange }: ViewTabsProps) {
 
   return (
     <div
-      className="inline-flex items-center gap-2"
+      className="inline-flex rounded-2xl border border-slate-800 bg-slate-950/60 p-1"
       role="tablist"
       aria-label="Visualizações do funil"
     >
@@ -37,7 +37,7 @@ export function ViewTabs({ view, onChange }: ViewTabsProps) {
               "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition",
               active
                 ? "bg-emerald-400 text-slate-950"
-                : "border border-slate-700 bg-slate-950/40 text-slate-300 hover:bg-slate-900 hover:text-white",
+                : "text-slate-400 hover:bg-slate-900 hover:text-white",
             )}
             onClick={() => onChange(tab.id)}
           >
