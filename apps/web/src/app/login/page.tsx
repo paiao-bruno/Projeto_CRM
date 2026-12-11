@@ -50,6 +50,13 @@ export default function LoginPage() {
         <p className="text-center text-sm">
           <Link href="/forgot-password" className="underline" style={{ color: "var(--vx-primary)" }}>Esqueci minha senha</Link>
         </p>
+        <p className="text-center text-sm vx-muted">Ainda não tem uma conta?</p>
+        <Link
+          href="/register"
+          className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-[var(--vx-primary)] bg-transparent text-sm font-semibold text-[var(--vx-primary)] transition hover:bg-[var(--vx-primary)]/10"
+        >
+          Criar conta
+        </Link>
       </form>
     </AuthLayout>
   );

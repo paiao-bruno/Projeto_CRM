@@ -32,6 +32,7 @@ type DealCardProps = {
   onChangeCampaign?: (deal: DealSummary, campaignId: string | null) => Promise<void>;
   campaignSaving?: boolean;
   dragging?: boolean;
+  compactLayout?: boolean;
 };
 
 export function DealCard({
@@ -45,6 +46,7 @@ export function DealCard({
   onChangeCampaign,
   campaignSaving = false,
   dragging = false,
+  compactLayout = false,
 }: DealCardProps) {
   const resolvedKind = useResolvedFunnelBoardKind(kind);
   const { token } = useAuth();
@@ -76,29 +78,33 @@ export function DealCard({
           : {}),
       }}
       className={cn(
-        "rounded-2xl border p-3 shadow-sm transition",
+        "rounded-2xl border shadow-sm transition",
+        compactLayout ? "p-2.5" : "p-3",
         stageAccent ? undefined : "border-slate-800 bg-slate-900/80",
         (isDragging || dragging) && "opacity-60 ring-2 ring-emerald-400/40",
       )}
       data-deal-id={deal.id}
     >
-      <div className="mb-2 flex items-start gap-2">
+      <div className={`flex items-start gap-2 ${compactLayout ? "mb-1.5" : "mb-2"}`}>
         <button
           type="button"
-          className="mt-0.5 rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-slate-300"
+          className={cn(
+            "mt-0.5 rounded text-slate-500 hover:bg-slate-800 hover:text-slate-300",
+            compactLayout ? "p-0.5 opacity-50" : "p-1",
+          )}
           aria-label="Arrastar oportunidade"
           {...attributes}
           {...listeners}
         >
-          <GripVertical size={14} />
+          <GripVertical size={compactLayout ? 12 : 14} />
         </button>
         <button
           type="button"
-          className="flex-1 text-left"
+          className="min-w-0 flex-1 text-left"
           onClick={() => onOpen(deal)}
         >
-          <h3 className="font-semibold text-white">{deal.title}</h3>
-          <p className="mt-1 text-xs text-slate-400">{ownerLabel(deal)}</p>
+          <h3 className={cn("font-semibold leading-tight text-white", compactLayout && "text-sm")}>{deal.title}</h3>
+          <p className={`text-xs text-slate-400 ${compactLayout ? "mt-0.5" : "mt-1"}`}>{ownerLabel(deal)}</p>
         </button>
         <details className="relative">
           <summary className="list-none cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-white">
@@ -146,7 +152,7 @@ export function DealCard({
         {deal.entrySource ? (
           <span className="text-xs text-slate-500">{deal.entrySource}</span>
         ) : null}
-        {deal.valueCents > 0 ? (
+        {resolvedKind === "billing" && deal.valueCents > 0 ? (
           <span className="text-xs font-medium text-emerald-300">
             {formatCurrency(deal.valueCents)}
           </span>
@@ -155,13 +161,15 @@ export function DealCard({
 
       {showsCommercialAttribution(resolvedKind) ? (
       <div
-        className="mt-3"
+        className={compactLayout ? "mt-2" : "mt-3"}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}
       >
-        <p className="truncate text-xs text-slate-500">
+        <p className="text-xs text-slate-500">
           Campanha:{" "}
-          <span className="text-slate-300">{deal.campaign?.name ?? "Sem campanha"}</span>
+          <span className={compactLayout ? "font-medium text-amber-300" : "text-slate-300"}>
+            {deal.campaign?.name ?? "Sem campanha"}
+          </span>
         </p>
         {onChangeCampaign ? (
           <div className="mt-1">
@@ -201,27 +209,48 @@ export function DealCard({
       </div>
       ) : null}
 
-      {deal.nextAction || deal.nextActionAt ? (
-        <div
-          className={cn(
-            "mt-3 flex items-start gap-2 rounded-xl bg-slate-950/70 px-2.5 py-2 text-xs",
-            overdue ? "text-amber-300" : "text-slate-400",
-          )}
-        >
-          <CalendarClock size={14} className="mt-0.5 shrink-0" />
-          <div>
-            {deal.nextAction ? <p>{deal.nextAction}</p> : null}
-            {deal.nextActionAt ? (
-              <p className="mt-0.5 opacity-80">
-                {new Date(deal.nextActionAt).toLocaleString("pt-BR")}
-              </p>
-            ) : null}
+      <div className={`flex items-end justify-between gap-2 ${compactLayout ? "mt-1.5" : "mt-3"}`}>
+        {deal.nextAction || deal.nextActionAt ? (
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 items-start gap-1.5 text-xs",
+              compactLayout ? "" : "rounded-xl bg-slate-950/70 px-2.5 py-2",
+              overdue ? "text-amber-300" : "text-slate-400",
+            )}
+          >
+            <CalendarClock size={14} className="mt-0.5 shrink-0" />
+            <div className="min-w-0">
+              {deal.nextAction && !compactLayout ? <p>{deal.nextAction}</p> : null}
+              {deal.nextActionAt ? (
+                <p className={compactLayout ? "" : "mt-0.5 opacity-80"}>
+                  {new Date(deal.nextActionAt).toLocaleString("pt-BR", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
+              ) : deal.nextAction ? (
+                <p>{deal.nextAction}</p>
+              ) : null}
+            </div>
           </div>
-        </div>
-      ) : null}
-
-      <div className="mt-3 flex justify-end">
-        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => onOpen(deal)}>
+        ) : (
+          <span className={cn("min-w-0 flex-1", compactLayout && "text-xs text-slate-500")}>
+            {compactLayout ? "—" : null}
+          </span>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          className={
+            compactLayout
+              ? "h-auto shrink-0 px-0 py-0 text-xs font-semibold text-amber-300 hover:bg-transparent hover:text-amber-200"
+              : "h-7 shrink-0 px-2 text-xs"
+          }
+          onClick={() => onOpen(deal)}
+        >
           Abrir
         </Button>
       </div>

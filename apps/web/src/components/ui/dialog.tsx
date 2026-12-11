@@ -12,23 +12,51 @@ export const DialogClose = DialogPrimitive.Close;
 export function DialogContent({
   children,
   className,
+  overlayClassName,
+  role,
+  hideClose = false,
+  disableDismiss = false,
+  onOpenAutoFocus,
 }: {
   children: ReactNode;
   className?: string;
+  overlayClassName?: string;
+  role?: string;
+  hideClose?: boolean;
+  disableDismiss?: boolean;
+  onOpenAutoFocus?: (event: Event) => void;
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm" />
+      <DialogPrimitive.Overlay
+        className={cn("fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm", overlayClassName)}
+      />
       <DialogPrimitive.Content
+        role={role}
+        onOpenAutoFocus={onOpenAutoFocus}
+        onEscapeKeyDown={(event) => {
+          if (disableDismiss) event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => {
+          if (disableDismiss) event.preventDefault();
+        }}
+        onInteractOutside={(event) => {
+          if (disableDismiss) event.preventDefault();
+        }}
         className={cn(
           "fixed left-1/2 top-1/2 z-50 max-h-[88vh] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border border-slate-800 bg-[var(--vx-surface)] p-0 vx-readable-on-navy shadow-2xl outline-none",
           className,
         )}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-5 top-5 rounded-full p-2 text-slate-500 transition hover:bg-slate-900 hover:text-white">
-          <X size={18} />
-        </DialogPrimitive.Close>
+        {hideClose ? null : (
+          <DialogPrimitive.Close
+            className="absolute right-5 top-5 rounded-full p-2 text-slate-500 transition hover:bg-slate-900 hover:text-white"
+            disabled={disableDismiss}
+          >
+            <X size={18} />
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );

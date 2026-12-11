@@ -102,7 +102,7 @@ function OperationalDashboard() {
               <p className="text-3xl font-bold">{sumValues(data.contracts.byStatus)}</p>
               <ul className="mt-2 text-sm vx-muted">{Object.entries(data.contracts.byStatus).map(([k, v]) => <li key={k}>{k}: {v}</li>)}</ul>
             </Block>
-            <Block title="Funil de vendas" hasData={data.deals.hasData} emptyText="Sem dados: nenhuma negociação no funil." href="/sales-funnel">
+            <Block title="CRM / Funil de Vendas" hasData={data.deals.hasData} emptyText="Sem dados: nenhuma negociação no funil." href="/sales-funnel">
               <ul className="text-sm vx-muted">{Object.entries(data.deals.byStatus).map(([k, v]) => <li key={k}>{k}: {v}</li>)}</ul>
             </Block>
             <Block title="Agentes" hasData={data.aiAgents.hasData} emptyText="Sem dados: nenhum agente configurado." href="/ai-agents">

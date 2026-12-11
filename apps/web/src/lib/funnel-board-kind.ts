@@ -55,7 +55,7 @@ export function funnelBoardCopy(kind: FunnelBoardKind) {
     };
   }
   return {
-    pageTitle: "Funil de Vendas",
+    pageTitle: "CRM / Funil de Vendas",
     pageSubtitle: "Quadro Kanban compartilhado com persistência no servidor.",
     nameLabel: "Nome do potencial cliente",
     createTitle: "Nova oportunidade",

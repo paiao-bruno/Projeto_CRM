@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -27,6 +27,7 @@ import {
 import { FiltersBar } from "@/components/sales-funnel/filters-bar";
 import { MetricsPanel } from "@/components/sales-funnel/metrics-panel";
 import { ViewTabs, type SalesFunnelView } from "@/components/sales-funnel/view-tabs";
+import "@/components/sales-funnel/sales-funnel-board.css";
 import { formatCurrency, formatPercent } from "@/lib/sales-funnel-utils";
 import { funnelBoardCopy, showsCommercialAttribution, type FunnelBoardKind } from "@/lib/funnel-board-kind";
 import { api } from "@/lib/api";
@@ -90,7 +91,9 @@ function applyLocalMove(
 }
 
 export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const createButtonRef = useRef<HTMLButtonElement>(null);
+  const canDeleteDeal = Boolean(user?.permissions?.includes("sales_funnel.manage"));
   const copy = funnelBoardCopy(kind);
   const commercialFields = showsCommercialAttribution(kind);
   const [board, setBoard] = useState<SalesFunnelBoard | null>(null);
@@ -333,6 +336,16 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
     }
   }
 
+  async function handleDeleteDeal(deal: DealSummary) {
+    if (!token) return;
+    setError("");
+    await api.delete(`/sales-funnel/deals/${deal.id}`, token);
+    setDetailOpen(false);
+    setDetailDeal(null);
+    await Promise.all([loadBoard(), loadMetrics()]);
+    queueMicrotask(() => createButtonRef.current?.focus());
+  }
+
   async function handleArchive(deal: DealSummary) {
     if (!token) return;
     if (!window.confirm(copy.archiveConfirm(deal.title))) return;
@@ -364,18 +377,23 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
   const totalDeals = board?.stages.reduce((sum, stage) => sum + stage.count, 0) ?? 0;
 
   return (
-    <div className="space-y-6 p-4 lg:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className={kind === "sales" ? "space-y-6 p-0" : "space-y-6 p-4 lg:p-8"}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-white">{copy.pageTitle}</h1>
+          <h1 className={`font-bold tracking-tight text-white ${kind === "sales" ? "text-[1.75rem] leading-8" : "text-3xl"}`}>{copy.pageTitle}</h1>
           <p className="mt-1 text-sm text-slate-400">
             {copy.pageSubtitle}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {kind === "sales" ? <ViewTabs view={view} onChange={setView} /> : null}
-          <Badge variant="blue">{copy.badgeLabel(totalDeals)}</Badge>
-          <Button onClick={() => openCreate()}>
+          <Badge
+            variant={kind === "sales" ? "slate" : "blue"}
+            className={kind === "sales" ? "rounded-full px-3 py-1.5" : undefined}
+          >
+            {copy.badgeLabel(totalDeals)}
+          </Badge>
+          <Button ref={createButtonRef} onClick={() => openCreate()}>
             <Plus size={16} />
             {copy.createButton}
           </Button>
@@ -384,6 +402,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
 
       <FiltersBar
         compact={kind === "billing"}
+        boardDensity={kind === "sales" && view === "board"}
         filters={filters}
         members={members}
         onChange={setFilters}
@@ -400,13 +419,13 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
         </div>
       ) : null}
 
-      {view === "board" && metrics && !metricsLoading ? (
+      {kind === "billing" && view === "board" && metrics && !metricsLoading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "Abertas", value: String(metrics.totals.open) },
-            { label: "Ativadas", value: kind === "billing" ? "Indisponível" : String(metrics.totals.activatedInPeriod) },
-            { label: "Sucessos", value: kind === "billing" ? "Indisponível" : String(metrics.totals.successInPeriod ?? 0) },
-            { label: "Conversão em ativação", value: kind === "billing" ? "Indisponível" : formatPercent(metrics.totals.overallConversionRate) === "—" ? "sem base" : formatPercent(metrics.totals.overallConversionRate) },
+            { label: "Ativadas", value: "Indisponível" },
+            { label: "Sucessos", value: "Indisponível" },
+            { label: "Conversão em ativação", value: "Indisponível" },
             { label: "Valor estimado", value: formatCurrency(metrics.totals.estimatedValueCents) },
           ].map((item) => (
             <div
@@ -421,17 +440,22 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
       ) : null}
 
       {view === "metrics" ? (
+        <div id="funnel-panel-metrics" role="tabpanel" aria-labelledby="funnel-tab-metrics">
         <MetricsPanel
           metrics={metrics}
           loading={metricsLoading}
+          showEstimatedValue={kind === "billing"}
           onSelectStage={(stageCode) => {
             setFilters((current) => ({ ...current, stageCode }));
             setView("board");
           }}
         />
-      ) : loading ? (
+        </div>
+      ) : (
+      <div id="funnel-panel-board" role="tabpanel" aria-labelledby="funnel-tab-board" className={kind === "sales" ? "space-y-7" : "space-y-4"}>
+      {loading ? (
         <p className="text-sm text-slate-400">Carregando quadro...</p>
-      ) : !board || board.stages.every((stage) => stage.deals.length === 0) ? (
+      ) : !board ? (
         <div className="rounded-3xl border border-dashed border-slate-800 px-6 py-16 text-center">
           <p className="text-lg font-medium text-white">{copy.emptyTitle}</p>
           <p className="mt-2 text-sm text-slate-400">
@@ -451,6 +475,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
           <KanbanBoard
             stages={board.stages}
             kind={kind}
+            compactLayout={kind === "sales"}
             onCreateInStage={(stageId) => openCreate(stageId)}
             onOpenDeal={(deal) => void openDealDetail(deal)}
             onMoveToStage={(deal, stageId) => {
@@ -514,7 +539,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
           />
           <DragOverlay>
             {activeDeal ? (
-              <div className="w-[280px]">
+              <div className={kind === "sales" ? "w-[min(100%,220px)]" : "w-[280px]"}>
                 <DealCard
                   deal={activeDeal}
                   kind={kind}
@@ -524,11 +549,33 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
                   onMarkLost={() => undefined}
                   onArchive={() => undefined}
                   dragging
+                  compactLayout={kind === "sales"}
                 />
               </div>
             ) : null}
           </DragOverlay>
         </DndContext>
+      )}
+
+      {kind === "sales" && metrics && !metricsLoading ? (
+        <div className="sf-summary-grid">
+          {[
+            { label: "Abertas", value: String(metrics.totals.open) },
+            { label: "Ativadas", value: String(metrics.totals.activatedInPeriod) },
+            { label: "Sucessos", value: String(metrics.totals.successInPeriod ?? 0) },
+            { label: "Conversão em ativação", value: formatPercent(metrics.totals.overallConversionRate) === "—" ? "sem base" : formatPercent(metrics.totals.overallConversionRate) },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-2xl border border-slate-800 bg-slate-950/40 px-5 py-4"
+            >
+              <p className="text-[15px] text-slate-400">{item.label}</p>
+              <p className="mt-3 text-[1.75rem] font-semibold leading-none tracking-tight text-white">{item.value}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      </div>
       )}
 
       <DealFormDialog
@@ -558,6 +605,8 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
         onClose={() => setDetailOpen(false)}
         onEdit={openEdit}
         onRestore={(deal) => void handleRestore(deal)}
+        canDelete={canDeleteDeal}
+        onDelete={handleDeleteDeal}
         paymentError={paymentError}
         paymentSaving={paymentSaving}
         onConfirmPayment={async (payload) => {
