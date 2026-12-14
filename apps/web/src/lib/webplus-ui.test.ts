@@ -39,7 +39,9 @@ describe("identidade Web+ Internet e Funil", () => {
     assert.match(nav, /aria-controls=\{panelId\}/);
     assert.match(nav, /aria-current=\{active \? "page" : undefined\}/);
     assert.doesNotMatch(nav, /role="menu"/);
-    assert.match(nav, /Expandir tudo/);
-    assert.match(nav, /Recolher tudo/);
+    assert.doesNotMatch(nav, /Expandir tudo/);
+    assert.doesNotMatch(nav, /Recolher tudo/);
+    assert.doesNotMatch(nav, /expandAll/);
+    assert.doesNotMatch(nav, /collapseAll/);
   });
 });

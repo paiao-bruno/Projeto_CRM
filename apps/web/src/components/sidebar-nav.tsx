@@ -157,22 +157,6 @@ export function SidebarNav({ permissions, tenantId, userId, variant }: SidebarNa
     }
   }
 
-  function expandAll() {
-    commit((current) => {
-      const next = { ...current };
-      for (const group of visible.groups) next[group.id] = true;
-      return next;
-    });
-  }
-
-  function collapseAll() {
-    commit((current) => {
-      const next = { ...current };
-      for (const group of visible.groups) next[group.id] = false;
-      return next;
-    });
-  }
-
   const motion =
     "motion-safe:transition-[opacity,transform] motion-safe:duration-200 motion-reduce:transition-none";
 
@@ -183,27 +167,6 @@ export function SidebarNav({ permissions, tenantId, userId, variant }: SidebarNa
 
   return (
     <div className={wrapClass}>
-      {visible.groups.length > 0 ? (
-        <div className="mb-2 flex gap-2 px-1">
-          <button
-            type="button"
-            className="rounded-md px-2 py-1 text-[11px] font-semibold underline-offset-2 hover:underline"
-            style={{ color: "var(--vx-muted)" }}
-            onClick={expandAll}
-          >
-            Expandir tudo
-          </button>
-          <button
-            type="button"
-            className="rounded-md px-2 py-1 text-[11px] font-semibold underline-offset-2 hover:underline"
-            style={{ color: "var(--vx-muted)" }}
-            onClick={collapseAll}
-          >
-            Recolher tudo
-          </button>
-        </div>
-      ) : null}
-
       <nav
         aria-label={variant === "desktop" ? "Principal" : "Principal (mobile)"}
         className={

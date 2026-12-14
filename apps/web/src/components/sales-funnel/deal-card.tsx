@@ -16,6 +16,7 @@ import {
 } from "@/lib/sales-funnel-utils";
 import { salesFunnelStageAccent } from "@/lib/sales-funnel-stage-surfaces";
 import { cn } from "@/lib/utils";
+import "./sales-funnel-board.css";
 import { CampaignSelect } from "@/components/campaigns/campaign-select";
 import { useAuth } from "@/components/auth-provider";
 import { showsCommercialAttribution, type FunnelBoardKind } from "@/lib/funnel-board-kind";
@@ -70,7 +71,7 @@ export function DealCard({
         ...style,
         ...(stageAccent
           ? {
-              backgroundColor: "var(--vx-page)",
+              ["--stage-color" as string]: stageAccent,
               borderWidth: 1,
               borderStyle: "solid",
               borderColor: stageAccent,
@@ -80,7 +81,7 @@ export function DealCard({
       className={cn(
         "rounded-2xl border shadow-sm transition",
         compactLayout ? "p-2.5" : "p-3",
-        stageAccent ? undefined : "border-slate-800 bg-slate-900/80",
+        stageAccent ? "sf-dimensional-card" : "border-slate-800 bg-slate-900/80",
         (isDragging || dragging) && "opacity-60 ring-2 ring-emerald-400/40",
       )}
       data-deal-id={deal.id}

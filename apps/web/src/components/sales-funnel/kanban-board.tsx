@@ -5,6 +5,7 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import type { CSSProperties } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DealSummary, DealStage } from "@/lib/types";
@@ -51,20 +52,22 @@ function KanbanColumn({
   });
   const stageAccent = salesFunnelStageAccent(stage.code, stage.name);
 
+  const stageColor = stageAccent ?? stage.color ?? undefined;
+
   return (
     <section
       ref={setNodeRef}
-      className={`relative flex h-full flex-col border bg-slate-950/40 ${
+      className={`relative flex h-full flex-col border ${
         compactLayout
           ? "sf-kanban-column rounded-2xl"
-          : "min-w-[280px] max-w-[320px] rounded-3xl"
+          : "sf-dimensional-column min-w-[280px] max-w-[320px] rounded-3xl bg-slate-950/40"
       } ${isOver ? "border-emerald-400/50 ring-1 ring-emerald-400/20" : "border-slate-800"}`}
+      style={stageColor ? ({ "--stage-color": stageColor } as CSSProperties) : undefined}
       aria-label={`Coluna ${stage.name}`}
     >
-      {compactLayout && (stageAccent || stage.color) ? (
+      {compactLayout && stageColor ? (
         <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-1 rounded-t-2xl"
-          style={{ background: stageAccent ?? stage.color ?? undefined }}
+          className="sf-kanban-stage-bar pointer-events-none absolute inset-x-0 top-0 h-1 rounded-t-2xl"
           aria-hidden
         />
       ) : null}
@@ -75,11 +78,12 @@ function KanbanColumn({
         style={
           compactLayout
             ? undefined
-            : stageAccent
-              ? { borderTop: `3px solid ${stageAccent}` }
-              : stage.color
-                ? { borderTop: `3px solid ${stage.color}` }
-                : undefined
+            : stageColor
+              ? {
+                  borderTop: `3px solid ${stageColor}`,
+                  boxShadow: `0 0 8px color-mix(in srgb, ${stageColor} 18%, transparent)`,
+                }
+              : undefined
         }
       >
         <div className="min-w-0">

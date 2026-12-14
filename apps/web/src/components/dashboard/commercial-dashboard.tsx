@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useId, useMemo, useState } from "react";
 import {
   CartesianGrid,
   Legend,
@@ -18,6 +18,19 @@ import { Button } from "@/components/ui/button";
 import { ErrorAlert, Field, formatCents, PageHeader, useResource } from "@/components/vx";
 import { api } from "@/lib/api";
 import { formatChangeLabel } from "@/lib/dashboard-commercial-metrics";
+import {
+  BASE_EVOLUTION_SERIES_COLORS,
+  dataVizColorAt,
+  dataVizStableColor,
+  dataVizTones,
+  growthHorizonColor,
+} from "@/lib/data-visualization-palette";
+import {
+  ChartSliceGradients,
+  chartPieFilter,
+  chartSliceFill,
+  seriesGlow,
+} from "@/components/charts/chart-slice-gradients";
 import { useAuth } from "@/components/auth-provider";
 
 type Change = { kind: "pct" | "none"; value: number | null };
@@ -111,15 +124,8 @@ type CommercialResponse = {
   strategic: { target: number; realized: number; message: string; onTrack: boolean | null } | null;
 };
 
-const MIX_COLORS = ["#D4AF37", "#243B53", "#3D7A5A", "#4F7A9A", "#8FA4B8", "#C4BFA8"];
-const CAMPAIGN_COLORS = ["#D4AF37", "#4F7A9A", "#3D7A5A", "#C4BFA8", "#D96B70", "#66A7DD", "#243B53", "#8FA4B8"];
-
 function campaignColor(id: string) {
-  let hash = 0;
-  for (let index = 0; index < id.length; index += 1) {
-    hash = (hash * 31 + id.charCodeAt(index)) >>> 0;
-  }
-  return CAMPAIGN_COLORS[hash % CAMPAIGN_COLORS.length];
+  return dataVizStableColor(id);
 }
 
 function formatPercentPt(value: number) {
@@ -131,25 +137,49 @@ function pct(value: number | null) {
   return `${(value * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 }
 
-function GoalRing({ value }: { value: number }) {
+function GoalRing({ value, color }: { value: number; color: string }) {
+  const uid = useId().replace(/:/g, "");
   const radius = 36;
   const circ = 2 * Math.PI * radius;
   const offset = circ * (1 - Math.min(1, Math.max(0, value)));
+  const tones = dataVizTones(color);
+  const hasProgress = value > 0;
   return (
     <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
-      <circle cx="48" cy="48" r={radius} fill="none" stroke="var(--vx-border)" strokeWidth="8" />
+      <defs>
+        <linearGradient id={`${uid}-ring`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={tones.highlight} />
+          <stop offset="45%" stopColor={tones.base} />
+          <stop offset="100%" stopColor={tones.deepShadow} />
+        </linearGradient>
+        <filter id={`${uid}-glow`} x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor={color} floodOpacity="0.22" />
+        </filter>
+      </defs>
       <circle
         cx="48"
         cy="48"
         r={radius}
         fill="none"
-        stroke="var(--vx-secondary)"
+        stroke="var(--vx-border)"
         strokeWidth="8"
-        strokeDasharray={circ}
-        strokeDashoffset={offset}
-        strokeLinecap="round"
-        transform="rotate(-90 48 48)"
+        style={{ filter: "drop-shadow(inset 0 1px 2px rgba(0,0,0,0.35))" }}
       />
+      {hasProgress ? (
+        <circle
+          cx="48"
+          cy="48"
+          r={radius}
+          fill="none"
+          stroke={`url(#${uid}-ring)`}
+          strokeWidth="8"
+          strokeDasharray={circ}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+          transform="rotate(-90 48 48)"
+          filter={`url(#${uid}-glow)`}
+        />
+      ) : null}
     </svg>
   );
 }
@@ -261,7 +291,7 @@ export function CommercialDashboard() {
                 {data.horizons.map((item) => (
                   <article key={item.kind} className="rounded-xl border p-3" style={{ borderColor: "var(--vx-border)" }}>
                     <div className="flex items-center gap-3">
-                      <GoalRing value={item.ring} />
+                      <GoalRing value={item.ring} color={growthHorizonColor(item.kind)} />
                       <div>
                         <p className="text-sm font-semibold">{item.label}</p>
                         <p className="text-xs vx-muted">
@@ -322,8 +352,25 @@ export function CommercialDashboard() {
                     <YAxis stroke="var(--vx-muted)" allowDecimals={false} />
                     <Tooltip />
                     <Legend />
-                    <Line type="monotone" dataKey="realized" name="Realizado" stroke="#D4AF37" strokeWidth={2} dot />
-                    <Line type="monotone" dataKey="target" name="Meta" stroke="#8FA4B8" strokeDasharray="6 4" dot connectNulls={false} />
+                    <Line
+                      type="monotone"
+                      dataKey="realized"
+                      name="Realizado"
+                      stroke={BASE_EVOLUTION_SERIES_COLORS.realized}
+                      strokeWidth={2}
+                      dot
+                      style={{ filter: seriesGlow(BASE_EVOLUTION_SERIES_COLORS.realized) }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="target"
+                      name="Meta"
+                      stroke={BASE_EVOLUTION_SERIES_COLORS.target}
+                      strokeDasharray="6 4"
+                      dot
+                      connectNulls={false}
+                      style={{ filter: seriesGlow(BASE_EVOLUTION_SERIES_COLORS.target) }}
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -333,23 +380,12 @@ export function CommercialDashboard() {
               {data.planMix.available ? (
                 <>
                   <p className="text-xs vx-muted">Unidade: {data.planMix.unit}. Total central: {data.planMix.total}.</p>
-                  <div className="mt-2 h-48">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={data.planMix.slices} dataKey="count" nameKey="name" innerRadius={48} outerRadius={72}>
-                          {data.planMix.slices.map((slice, index) => (
-                            <Cell key={slice.name} fill={MIX_COLORS[index % MIX_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <PlanMixChart slices={data.planMix.slices} />
                   <ul className="space-y-1 text-sm">
                     {data.planMix.slices.map((slice, index) => (
                       <li key={slice.name} className="flex justify-between gap-2">
                         <span className="flex items-center gap-2">
-                          <span className="h-2 w-2 rounded-full" style={{ background: MIX_COLORS[index % MIX_COLORS.length] }} />
+                          <span className="h-2 w-2 rounded-full" style={{ background: dataVizColorAt(index) }} />
                           {slice.name}
                         </span>
                         <span>
@@ -388,11 +424,43 @@ export function CommercialDashboard() {
   );
 }
 
+function PlanMixChart({
+  slices,
+}: {
+  slices: Array<{ name: string; count: number; share: number }>;
+}) {
+  const uid = useId().replace(/:/g, "");
+  const colors = slices.map((_, index) => dataVizColorAt(index));
+  return (
+    <div className="mt-2 h-48">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <ChartSliceGradients uid={uid} colors={colors} />
+          <Pie
+            data={slices}
+            dataKey="count"
+            nameKey="name"
+            innerRadius={48}
+            outerRadius={72}
+            filter={chartPieFilter(uid)}
+          >
+            {slices.map((slice, index) => (
+              <Cell key={slice.name} fill={chartSliceFill(uid, index)} />
+            ))}
+          </Pie>
+          <Tooltip />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
 function CampaignUsageChart({
   data,
 }: {
   data: CommercialResponse["campaigns"];
 }) {
+  const uid = useId().replace(/:/g, "");
   const [compact, setCompact] = useState(false);
   useEffect(() => {
     const media = window.matchMedia("(max-width: 639px)");
@@ -406,6 +474,7 @@ function CampaignUsageChart({
     ...slice,
     fill: campaignColor(slice.campaignId),
   }));
+  const colors = slices.map((slice) => slice.fill);
 
   return (
     <div title={data.dateHint}>
@@ -421,6 +490,7 @@ function CampaignUsageChart({
           <div className="mt-4 h-56">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
+                <ChartSliceGradients uid={uid} colors={colors} />
                 <Pie
                   data={slices}
                   dataKey="count"
@@ -452,8 +522,8 @@ function CampaignUsageChart({
                   }
                   labelLine={!compact}
                 >
-                  {slices.map((slice) => (
-                    <Cell key={slice.campaignId} fill={slice.fill} />
+                  {slices.map((slice, index) => (
+                    <Cell key={slice.campaignId} fill={chartSliceFill(uid, index)} />
                   ))}
                 </Pie>
                 <Tooltip
