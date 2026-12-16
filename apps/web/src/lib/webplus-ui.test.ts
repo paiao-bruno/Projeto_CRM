@@ -28,7 +28,7 @@ describe("identidade Web+ Internet e Funil", () => {
     assert.match(dialog, /if \(kind === "billing"\) \{/);
     assert.match(card, /resolvedKind === "billing" && deal\.valueCents/);
     assert.match(workspace, /kind === "billing"/);
-    assert.match(workspace, /showEstimatedValue=\{kind === "billing"\}/);
+    assert.doesNotMatch(workspace, /label: "Valor estimado"/);
     assert.match(metrics, /showEstimatedValue/);
   });
 

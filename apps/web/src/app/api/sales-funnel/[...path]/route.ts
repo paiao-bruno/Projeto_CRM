@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireAuth, requirePermission } from "@/server/auth";
 import { HttpError, jsonData, jsonError, parseDealFilters } from "@/server/http";
+import { parseFunnelBoardKind } from "@/lib/funnel-board-kind";
 import {
   createSalesFunnelMetricsService,
   createSalesFunnelService,
@@ -105,7 +106,8 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
     const path = await resolvePath(context);
     if (path.length === 2 && path[0] === "deals") {
-      return jsonData(await salesFunnelService.removeDeal(user, path[1]));
+      const kind = parseFunnelBoardKind(request.nextUrl.searchParams.get("board"));
+      return jsonData(await salesFunnelService.removeDeal(user, path[1], kind));
     }
 
     throw new HttpError(404, "Rota não encontrada.");

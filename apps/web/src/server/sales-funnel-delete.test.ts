@@ -108,6 +108,8 @@ describe("contrato de exclusão permanente de oportunidade", () => {
     assert.match(removeFn, /deal\.delete/);
     assert.match(removeFn, /deal\.deleted/);
     assert.match(removeFn, /tenantId: user\.tenantId/);
+    assert.match(removeFn, /BILLING_COLLECTION_PIPELINE_NAME/);
+    assert.match(removeFn, /kind === "billing"/);
     assert.doesNotMatch(removeFn, /campaign\.delete/);
     assert.doesNotMatch(removeFn, /confirmPayment/);
     assert.ok(removeFn.indexOf("updateMany") < removeFn.indexOf("deal.delete"));

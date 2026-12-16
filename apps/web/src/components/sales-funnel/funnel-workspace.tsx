@@ -28,7 +28,7 @@ import { FiltersBar } from "@/components/sales-funnel/filters-bar";
 import { MetricsPanel } from "@/components/sales-funnel/metrics-panel";
 import { ViewTabs, type SalesFunnelView } from "@/components/sales-funnel/view-tabs";
 import "@/components/sales-funnel/sales-funnel-board.css";
-import { formatCurrency, formatPercent } from "@/lib/sales-funnel-utils";
+import { formatPercent } from "@/lib/sales-funnel-utils";
 import { funnelBoardCopy, showsCommercialAttribution, type FunnelBoardKind } from "@/lib/funnel-board-kind";
 import { api } from "@/lib/api";
 import { buildFilterQuery } from "@/lib/sales-funnel-utils";
@@ -103,6 +103,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
   const [loading, setLoading] = useState(true);
   const [metricsLoading, setMetricsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [activeDeal, setActiveDeal] = useState<DealSummary | null>(null);
   const [view, setView] = useState<SalesFunnelView>("board");
 
@@ -339,10 +340,18 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
   async function handleDeleteDeal(deal: DealSummary) {
     if (!token) return;
     setError("");
-    await api.delete(`/sales-funnel/deals/${deal.id}`, token);
+    setNotice("");
+    const path =
+      kind === "billing"
+        ? `/sales-funnel/deals/${deal.id}?board=billing`
+        : `/sales-funnel/deals/${deal.id}`;
+    await api.delete(path, token);
     setDetailOpen(false);
     setDetailDeal(null);
     await Promise.all([loadBoard(), loadMetrics()]);
+    if (kind === "billing") {
+      setNotice("Cartão excluído com sucesso. O cartão foi removido definitivamente da Régua de Cobranças.");
+    }
     queueMicrotask(() => createButtonRef.current?.focus());
   }
 
@@ -419,6 +428,12 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
         </div>
       ) : null}
 
+      {notice ? (
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200" role="status">
+          {notice}
+        </div>
+      ) : null}
+
       {kind === "billing" && view === "board" && metrics && !metricsLoading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {[
@@ -426,7 +441,6 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
             { label: "Ativadas", value: "Indisponível" },
             { label: "Sucessos", value: "Indisponível" },
             { label: "Conversão em ativação", value: "Indisponível" },
-            { label: "Valor estimado", value: formatCurrency(metrics.totals.estimatedValueCents) },
           ].map((item) => (
             <div
               key={item.label}
@@ -444,7 +458,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
         <MetricsPanel
           metrics={metrics}
           loading={metricsLoading}
-          showEstimatedValue={kind === "billing"}
+          showEstimatedValue={false}
           onSelectStage={(stageCode) => {
             setFilters((current) => ({ ...current, stageCode }));
             setView("board");

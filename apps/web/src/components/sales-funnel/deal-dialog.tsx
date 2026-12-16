@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -488,7 +489,7 @@ export function DealDetailDialog({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-  const showDelete = Boolean(canDelete && onDelete && resolvedKind === "sales");
+  const showDelete = Boolean(canDelete && onDelete);
 
   useEffect(() => {
     if (open) {
@@ -517,7 +518,13 @@ export function DealDetailDialog({
       await onDelete(deal);
       setConfirmDelete(false);
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "Não foi possível excluir a oportunidade.");
+      setDeleteError(
+        err instanceof Error
+          ? err.message
+          : resolvedKind === "billing"
+            ? "Não foi possível excluir o cartão."
+            : "Não foi possível excluir a oportunidade.",
+      );
     } finally {
       setDeleting(false);
     }
@@ -670,12 +677,24 @@ export function DealDetailDialog({
                   <Button
                     type="button"
                     variant="danger"
+                    className={
+                      resolvedKind === "billing"
+                        ? "border border-red-500/50 bg-red-950/50 text-red-200 hover:bg-red-950/80"
+                        : undefined
+                    }
                     onClick={() => {
                       setDeleteError("");
                       setConfirmDelete(true);
                     }}
                   >
-                    Deletar
+                    {resolvedKind === "billing" ? (
+                      <>
+                        <Trash2 size={16} aria-hidden />
+                        Excluir cartão
+                      </>
+                    ) : (
+                      "Deletar"
+                    )}
                   </Button>
                 ) : null}
               </div>
@@ -716,16 +735,36 @@ export function DealDetailDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Excluir oportunidade permanentemente?</DialogTitle>
+          <DialogTitle>
+            {resolvedKind === "billing" ? (
+              <span className="inline-flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 shrink-0 text-red-400" aria-hidden />
+                Excluir cartão definitivamente?
+              </span>
+            ) : (
+              "Excluir oportunidade permanentemente?"
+            )}
+          </DialogTitle>
           <DialogDescription>
             {deal
-              ? `Tem certeza de que deseja excluir a oportunidade “${deal.title}”? Esta ação é permanente e não poderá ser desfeita.`
+              ? resolvedKind === "billing"
+                ? `Você está prestes a excluir permanentemente o cartão “${deal.title}” da Régua de Cobranças.`
+                : `Tem certeza de que deseja excluir a oportunidade “${deal.title}”? Esta ação é permanente e não poderá ser desfeita.`
               : null}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 p-6">
           <p className="text-sm text-slate-300">
-            A campanha, a origem de venda e os cadastros de cliente ou contato relacionados não serão excluídos.
+            {resolvedKind === "billing" ? (
+              <>
+                <strong className="font-semibold text-red-300">Atenção: esta ação é irreversível.</strong> Após a
+                confirmação, o cartão será excluído definitivamente e não poderá ser restaurado pela plataforma.
+                Clientes, contratos, faturas e pagamentos vinculados permanecem preservados. Deseja realmente
+                prosseguir com a exclusão?
+              </>
+            ) : (
+              "A campanha, a origem de venda e os cadastros de cliente ou contato relacionados não serão excluídos."
+            )}
           </p>
           {deleteError ? (
             <p className="text-sm text-red-400" role="alert">
@@ -749,7 +788,13 @@ export function DealDetailDialog({
               aria-busy={deleting}
               onClick={() => void confirmPermanentDelete()}
             >
-              {deleting ? "Excluindo..." : "Sim, excluir permanentemente"}
+              {deleting
+                ? resolvedKind === "billing"
+                  ? "Excluindo cartão..."
+                  : "Excluindo..."
+                : resolvedKind === "billing"
+                  ? "Sim, excluir definitivamente"
+                  : "Sim, excluir permanentemente"}
             </Button>
           </div>
         </div>

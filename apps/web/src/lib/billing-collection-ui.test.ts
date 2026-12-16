@@ -32,8 +32,11 @@ describe("Régua de Cobranças vs Funil de Vendas", () => {
     assert.match(service, /BILLING_COLLECTION_PIPELINE_NAME/);
     assert.match(service, /BILLING_COLLECTION_STAGES/);
     assert.doesNotMatch(dialog, /Nome do potencial cliente/);
-    assert.match(dialog, /resolvedKind === "sales"/);
+    assert.match(dialog, /resolvedKind === "billing"/);
     assert.match(dialog, /Excluir oportunidade permanentemente\?/);
-    assert.match(workspace, /api\.delete\(`\/sales-funnel\/deals\/\$\{deal\.id\}`/);
+    assert.match(dialog, /Excluir cartão definitivamente\?/);
+    assert.match(dialog, /Excluir cartão/);
+    assert.match(workspace, /\/sales-funnel\/deals\/\$\{deal\.id\}\?board=billing/);
+    assert.doesNotMatch(workspace, /label: "Valor estimado"/);
   });
 });

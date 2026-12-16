@@ -396,14 +396,24 @@ class SalesFunnelService {
     return this.getDeal(user, dealId);
   }
 
-  async removeDeal(user: ServerAuthUser, dealId: string) {
+  async removeDeal(user: ServerAuthUser, dealId: string, kind: FunnelBoardKind = "sales") {
     const existing = await this.requireDeal(user.tenantId, requireUuid(dealId));
+    const missingLabel = kind === "billing" ? "Cartão não encontrado." : "Oportunidade não encontrada.";
     try {
       return await this.prisma.$transaction(async (tx) => {
         const current = await tx.deal.findFirst({
           where: { id: existing.id, tenantId: user.tenantId },
         });
-        if (!current) throw new HttpError(404, "Oportunidade não encontrada.");
+        if (!current) throw new HttpError(404, missingLabel);
+
+        const pipeline = await tx.pipeline.findFirst({
+          where: { id: current.pipelineId, tenantId: user.tenantId },
+          select: { name: true },
+        });
+        const isBillingPipeline = pipeline?.name === BILLING_COLLECTION_PIPELINE_NAME;
+        if (kind === "billing" ? !isBillingPipeline : isBillingPipeline) {
+          throw new HttpError(404, missingLabel);
+        }
 
         const unlinkedPayments = await tx.dealPaymentConfirmation.updateMany({
           where: { tenantId: user.tenantId, dealId: current.id },
@@ -415,23 +425,30 @@ class SalesFunnelService {
         });
         await tx.deal.delete({ where: { id: current.id } });
         await recordAudit(tx, user, "deal.deleted", "Deal", current.id, {
-          title: current.title,
-          campaignId: current.campaignId,
-          saleOriginId: current.saleOriginId,
-          customerId: current.customerId,
-          leadId: current.leadId,
+          board: kind,
           unlinkedPayments: unlinkedPayments.count,
+          ...(kind === "billing"
+            ? {}
+            : {
+                title: current.title,
+                campaignId: current.campaignId,
+                saleOriginId: current.saleOriginId,
+                customerId: current.customerId,
+                leadId: current.leadId,
+              }),
         });
         return { id: current.id, deleted: true as const, unlinkedPayments: unlinkedPayments.count };
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
-        throw new HttpError(404, "Oportunidade não encontrada.");
+        throw new HttpError(404, missingLabel);
       }
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
         throw new HttpError(
           409,
-          "Não foi possível excluir a oportunidade: ainda há vínculos que impedem a remoção.",
+          kind === "billing"
+            ? "Este cartão não pode ser excluído definitivamente porque possui registros vinculados que precisam ser preservados."
+            : "Não foi possível excluir a oportunidade: ainda há vínculos que impedem a remoção.",
         );
       }
       if (

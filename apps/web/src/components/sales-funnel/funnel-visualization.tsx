@@ -1,11 +1,13 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SalesFunnelMetrics } from "@/lib/types";
 import { SALES_FUNNEL_METRICS_DOC, SALES_FUNNEL_STAGES } from "@/lib/sales-funnel.constants";
-import { salesFunnelStageSurface, salesFunnelStageTones } from "@/lib/sales-funnel-stage-surfaces";
+import { salesFunnelStageAccent, salesFunnelStageSurface, salesFunnelStageTones } from "@/lib/sales-funnel-stage-surfaces";
 import { formatConversion } from "@/lib/payment-qualification";
 import { formatPercent } from "@/lib/sales-funnel-utils";
+import "./stage-conversion.css";
 
 type FunnelVisualizationProps = {
   metrics: SalesFunnelMetrics;
@@ -194,17 +196,37 @@ export function FunnelVisualization({ metrics, onSelectStage }: FunnelVisualizat
             </div>
             <p className="text-sm font-semibold text-white">Conversão entre etapas</p>
             <p className="text-xs text-slate-500">{metrics.definitions.stageConversion}</p>
-            {metrics.stageConversion.map((item) => (
-              <div
-                key={`${item.from}-${item.to}`}
-                className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2 text-sm"
-              >
-                <span className="text-slate-400">
-                  {item.from} → {item.to}
-                </span>
-                <span className="font-semibold text-white">{formatPercent(item.rate) === "—" ? "sem base" : formatPercent(item.rate)}</span>
-              </div>
-            ))}
+            {metrics.stageConversion.map((item) => {
+              const originStage = SALES_FUNNEL_STAGES.find((stage) => stage.name === item.from);
+              const destinationStage = SALES_FUNNEL_STAGES.find((stage) => stage.name === item.to);
+              const originColor =
+                salesFunnelStageAccent(originStage?.code, item.from) ?? originStage?.color ?? "#FAC70F";
+              const destinationColor =
+                salesFunnelStageAccent(destinationStage?.code, item.to) ??
+                destinationStage?.color ??
+                "#EA890B";
+              const empty = item.rate === null;
+              return (
+                <div
+                  key={`${item.from}-${item.to}`}
+                  className="sf-stage-conversion flex items-center justify-between rounded-xl px-3 py-2 text-sm"
+                  data-empty={empty ? "true" : undefined}
+                  style={
+                    {
+                      "--origin-color": originColor,
+                      "--destination-color": destinationColor,
+                    } as CSSProperties
+                  }
+                >
+                  <span className="text-slate-400">
+                    {item.from} → {item.to}
+                  </span>
+                  <span className="font-semibold text-white">
+                    {formatPercent(item.rate) === "—" ? "sem base" : formatPercent(item.rate)}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </CardContent>
