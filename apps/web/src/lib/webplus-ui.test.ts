@@ -32,6 +32,20 @@ describe("identidade Web+ Internet e Funil", () => {
     assert.match(metrics, /showEstimatedValue/);
   });
 
+  it("Indicadores do Funil não apresentam Receita recebida (confirmações válidas)", () => {
+    const metrics = read("src/components/sales-funnel/metrics-panel.tsx");
+    assert.doesNotMatch(metrics, /Receita recebida \(confirmações válidas\)/);
+    assert.match(metrics, /Oportunidades abertas/);
+    assert.match(metrics, /Ativadas \(status ganho\)/);
+    assert.match(metrics, /Perdidas/);
+    assert.match(metrics, /Conversão em ativação/);
+    assert.match(metrics, /Conversão em sucesso/);
+    assert.match(metrics, /Pagamento entre ativados/);
+    assert.match(metrics, /Próxima ação atrasada/);
+    assert.match(metrics, /Sem responsável/);
+    assert.match(metrics, /Criadas no período/);
+  });
+
   it("cabeçalhos da sidebar são botões com aria-expanded", () => {
     const nav = read("src/components/sidebar-nav.tsx");
     assert.match(nav, /type="button"/);

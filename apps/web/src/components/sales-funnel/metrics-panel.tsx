@@ -67,10 +67,6 @@ export function MetricsPanel({
           value={formatConversion(metrics.totals.paymentAmongActivatedRate)}
           hint={metrics.definitions.paymentAmongActivated}
         />
-        <MetricCard
-          label="Receita recebida (confirmações válidas)"
-          value={formatCurrency(metrics.totals.receivedRevenueCents ?? 0)}
-        />
         {showEstimatedValue ? (
           <MetricCard
             label="Valor estimado total"
