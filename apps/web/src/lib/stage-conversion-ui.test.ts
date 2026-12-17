@@ -19,4 +19,17 @@ describe("Conversão entre etapas — apresentação", () => {
     assert.equal(SALES_FUNNEL_STAGE_FILL[SALES_FUNNEL_STAGE_CODES.PROSPECCAO], "#FAC70F");
     assert.equal(SALES_FUNNEL_STAGE_FILL[SALES_FUNNEL_STAGE_CODES.SUCESSO], "#4609C1");
   });
+
+  it("acrescenta o indicador final de Sucesso reutilizando a conversão geral", () => {
+    const viz = readFileSync(join(root, "src/components/sales-funnel/funnel-visualization.tsx"), "utf8");
+    const css = readFileSync(join(root, "src/components/sales-funnel/stage-conversion.css"), "utf8");
+    assert.match(viz, /Sucesso — Primeiro pagamento confirmado/);
+    assert.match(viz, /data-final="true"/);
+    assert.match(viz, /formatConversion\(metrics\.totals\.successConversionRate\)/);
+    assert.match(viz, /title=\{metrics\.definitions\.successConversion\}/);
+    assert.match(viz, /SALES_FUNNEL_STAGE_FILL\[SALES_FUNNEL_STAGE_CODES\.SUCESSO\]/);
+    assert.doesNotMatch(viz, /item\.to === "Sucesso" && item\.from === "Sucesso"/);
+    assert.match(css, /data-final="true"/);
+    assert.match(css, /#4609c1/);
+  });
 });

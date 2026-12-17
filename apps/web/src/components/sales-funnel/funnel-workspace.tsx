@@ -18,7 +18,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { KanbanBoard } from "@/components/sales-funnel/kanban-board";
-import { DealCard } from "@/components/sales-funnel/deal-card";
+import { DealCard, SalesDealCollapseProvider } from "@/components/sales-funnel/deal-card";
 import {
   DealDetailDialog,
   DealFormDialog,
@@ -386,6 +386,7 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
   const totalDeals = board?.stages.reduce((sum, stage) => sum + stage.count, 0) ?? 0;
 
   return (
+    <SalesDealCollapseProvider>
     <div className={kind === "sales" ? "space-y-6 p-0" : "space-y-6 p-4 lg:p-8"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -672,5 +673,6 @@ export function FunnelWorkspace({ kind = "sales" }: { kind?: FunnelBoardKind }) 
         onSubmit={handleMarkLost}
       />
     </div>
+    </SalesDealCollapseProvider>
   );
 }

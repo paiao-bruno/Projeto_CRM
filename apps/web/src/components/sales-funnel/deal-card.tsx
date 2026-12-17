@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarClock, GripVertical, MoreHorizontal } from "lucide-react";
+import { CalendarClock, ChevronDown, ChevronUp, GripVertical, MoreHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DealSummary, DealStage } from "@/lib/types";
@@ -21,6 +21,33 @@ import { CampaignSelect } from "@/components/campaigns/campaign-select";
 import { useAuth } from "@/components/auth-provider";
 import { showsCommercialAttribution, type FunnelBoardKind } from "@/lib/funnel-board-kind";
 import { useResolvedFunnelBoardKind } from "@/lib/use-funnel-board-kind";
+
+type SalesDealCollapseApi = {
+  isCollapsed: (id: string) => boolean;
+  toggle: (id: string) => void;
+};
+
+const SalesDealCollapseContext = createContext<SalesDealCollapseApi | null>(null);
+
+export function SalesDealCollapseProvider({ children }: { children: ReactNode }) {
+  const [ids, setIds] = useState<Set<string>>(() => new Set());
+  const toggle = useCallback((id: string) => {
+    setIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+  const value = useMemo<SalesDealCollapseApi>(
+    () => ({
+      isCollapsed: (id: string) => ids.has(id),
+      toggle,
+    }),
+    [ids, toggle],
+  );
+  return <SalesDealCollapseContext.Provider value={value}>{children}</SalesDealCollapseContext.Provider>;
+}
 
 type DealCardProps = {
   deal: DealSummary;
@@ -63,6 +90,14 @@ export function DealCard({
 
   const overdue = isOverdue(deal);
   const stageAccent = salesFunnelStageAccent(deal.stage.code, deal.stage.name);
+  const collapse = useContext(SalesDealCollapseContext);
+  const collapsible = resolvedKind === "sales";
+  const collapsed = Boolean(collapsible && collapse?.isCollapsed(deal.id));
+  const bodyId = `deal-card-body-${deal.id}`;
+  const handleListeners = collapsed ? undefined : listeners;
+  const handleAttributes = collapsed ? undefined : attributes;
+  const surfaceListeners = collapsed ? listeners : undefined;
+  const surfaceAttributes = collapsed ? attributes : undefined;
 
   return (
     <article
@@ -85,8 +120,36 @@ export function DealCard({
         (isDragging || dragging) && "opacity-60 ring-2 ring-emerald-400/40",
       )}
       data-deal-id={deal.id}
+      data-collapsed={collapsed ? "true" : undefined}
+      {...surfaceAttributes}
+      {...surfaceListeners}
     >
-      <div className={`flex items-start gap-2 ${compactLayout ? "mb-1.5" : "mb-2"}`}>
+      {collapsible && collapsed ? (
+          <div className="flex items-center gap-2">
+            <h3
+              className={cn("min-w-0 flex-1 truncate font-semibold leading-tight text-white", compactLayout && "text-sm")}
+              title={deal.title}
+            >
+              {deal.title}
+            </h3>
+            <button
+              type="button"
+              className="shrink-0 rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-white"
+              aria-expanded={false}
+              aria-controls={bodyId}
+              aria-label="Expandir cartão"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                collapse?.toggle(deal.id);
+              }}
+            >
+              <ChevronDown size={16} />
+            </button>
+          </div>
+        ) : (
+          <>
+          <div className={`flex items-start gap-2 ${compactLayout ? "mb-1.5" : "mb-2"}`}>
         <button
           type="button"
           className={cn(
@@ -94,8 +157,8 @@ export function DealCard({
             compactLayout ? "p-0.5 opacity-50" : "p-1",
           )}
           aria-label="Arrastar oportunidade"
-          {...attributes}
-          {...listeners}
+          {...handleAttributes}
+          {...handleListeners}
         >
           <GripVertical size={compactLayout ? 12 : 14} />
         </button>
@@ -146,8 +209,25 @@ export function DealCard({
             </button>
           </div>
         </details>
+        {collapsible ? (
+          <button
+            type="button"
+            className="mt-0.5 shrink-0 rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-white"
+            aria-expanded={true}
+            aria-controls={bodyId}
+            aria-label="Recolher cartão"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              collapse?.toggle(deal.id);
+            }}
+          >
+            <ChevronUp size={16} />
+          </button>
+        ) : null}
       </div>
 
+      <div id={collapsible ? bodyId : undefined}>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={priorityVariant[deal.priority]}>{priorityLabels[deal.priority]}</Badge>
         {deal.entrySource ? (
@@ -255,6 +335,10 @@ export function DealCard({
           Abrir
         </Button>
       </div>
+      </div>
+          </>
+        )
+      }
     </article>
   );
 }

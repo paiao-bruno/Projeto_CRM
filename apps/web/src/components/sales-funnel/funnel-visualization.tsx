@@ -3,8 +3,13 @@
 import type { CSSProperties } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SalesFunnelMetrics } from "@/lib/types";
-import { SALES_FUNNEL_METRICS_DOC, SALES_FUNNEL_STAGES } from "@/lib/sales-funnel.constants";
-import { salesFunnelStageAccent, salesFunnelStageSurface, salesFunnelStageTones } from "@/lib/sales-funnel-stage-surfaces";
+import { SALES_FUNNEL_METRICS_DOC, SALES_FUNNEL_STAGE_CODES, SALES_FUNNEL_STAGES } from "@/lib/sales-funnel.constants";
+import {
+  SALES_FUNNEL_STAGE_FILL,
+  salesFunnelStageAccent,
+  salesFunnelStageSurface,
+  salesFunnelStageTones,
+} from "@/lib/sales-funnel-stage-surfaces";
 import { formatConversion } from "@/lib/payment-qualification";
 import { formatPercent } from "@/lib/sales-funnel-utils";
 import "./stage-conversion.css";
@@ -26,6 +31,7 @@ function bandWidth(index: number) {
 }
 
 export function FunnelVisualization({ metrics, onSelectStage }: FunnelVisualizationProps) {
+  const sucessoColor = SALES_FUNNEL_STAGE_FILL[SALES_FUNNEL_STAGE_CODES.SUCESSO];
   const viewWidth = 640;
   const viewHeight = BANDS * (BAND_HEIGHT + GAP) + 8;
 
@@ -227,6 +233,23 @@ export function FunnelVisualization({ metrics, onSelectStage }: FunnelVisualizat
                 </div>
               );
             })}
+            <div
+              className="sf-stage-conversion flex items-center justify-between rounded-xl px-3 py-2 text-sm"
+              data-final="true"
+              data-empty={metrics.totals.successConversionRate == null ? "true" : undefined}
+              title={metrics.definitions.successConversion}
+              style={
+                {
+                  "--origin-color": sucessoColor,
+                  "--destination-color": sucessoColor,
+                } as CSSProperties
+              }
+            >
+              <span className="text-slate-400">Sucesso — Primeiro pagamento confirmado</span>
+              <span className="font-semibold text-white">
+                {formatConversion(metrics.totals.successConversionRate)}
+              </span>
+            </div>
           </div>
         </div>
       </CardContent>
