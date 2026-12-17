@@ -3,6 +3,7 @@ import {
   SALES_FUNNEL_STAGES,
   type SalesFunnelStageCode,
 } from "./sales-funnel.constants";
+import { DATA_VISUALIZATION_PALETTE, dataVizTones, type DataVizTones } from "./data-visualization-palette";
 
 /**
  * Paleta de apresentação da jornada comercial.
@@ -11,14 +12,14 @@ import {
  * Não persiste no banco e não substitui os tokens globais do tema.
  */
 export const SALES_FUNNEL_STAGE_FILL = {
-  [SALES_FUNNEL_STAGE_CODES.PROSPECCAO]: "#DC2626",
-  [SALES_FUNNEL_STAGE_CODES.VIABILIDADE]: "#F87171",
-  [SALES_FUNNEL_STAGE_CODES.NEGOCIACAO]: "#EAB308",
-  [SALES_FUNNEL_STAGE_CODES.CONTRATO]: "#FDE68A",
-  [SALES_FUNNEL_STAGE_CODES.AGENDAMENTO]: "#86EFAC",
-  [SALES_FUNNEL_STAGE_CODES.ATIVACAO]: "#16A34A",
-  [SALES_FUNNEL_STAGE_CODES.SUCESSO]: "#6366F1",
-} as const satisfies Record<SalesFunnelStageCode, `#${string}`>;
+  [SALES_FUNNEL_STAGE_CODES.PROSPECCAO]: DATA_VISUALIZATION_PALETTE[0],
+  [SALES_FUNNEL_STAGE_CODES.VIABILIDADE]: DATA_VISUALIZATION_PALETTE[1],
+  [SALES_FUNNEL_STAGE_CODES.NEGOCIACAO]: DATA_VISUALIZATION_PALETTE[2],
+  [SALES_FUNNEL_STAGE_CODES.CONTRATO]: DATA_VISUALIZATION_PALETTE[3],
+  [SALES_FUNNEL_STAGE_CODES.AGENDAMENTO]: DATA_VISUALIZATION_PALETTE[4],
+  [SALES_FUNNEL_STAGE_CODES.ATIVACAO]: DATA_VISUALIZATION_PALETTE[5],
+  [SALES_FUNNEL_STAGE_CODES.SUCESSO]: DATA_VISUALIZATION_PALETTE[6],
+} as const satisfies Record<SalesFunnelStageCode, (typeof DATA_VISUALIZATION_PALETTE)[number]>;
 
 export type SalesFunnelStageSurface = {
   fill: (typeof SALES_FUNNEL_STAGE_FILL)[SalesFunnelStageCode];
@@ -27,13 +28,13 @@ export type SalesFunnelStageSurface = {
 };
 
 const TEXT_ON_FILL = {
-  [SALES_FUNNEL_STAGE_CODES.PROSPECCAO]: "#FFFFFF",
+  [SALES_FUNNEL_STAGE_CODES.PROSPECCAO]: "#081C2F",
   [SALES_FUNNEL_STAGE_CODES.VIABILIDADE]: "#081C2F",
-  [SALES_FUNNEL_STAGE_CODES.NEGOCIACAO]: "#081C2F",
-  [SALES_FUNNEL_STAGE_CODES.CONTRATO]: "#081C2F",
-  [SALES_FUNNEL_STAGE_CODES.AGENDAMENTO]: "#081C2F",
-  [SALES_FUNNEL_STAGE_CODES.ATIVACAO]: "#081C2F",
-  [SALES_FUNNEL_STAGE_CODES.SUCESSO]: "#000000",
+  [SALES_FUNNEL_STAGE_CODES.NEGOCIACAO]: "#000000",
+  [SALES_FUNNEL_STAGE_CODES.CONTRATO]: "#000000",
+  [SALES_FUNNEL_STAGE_CODES.AGENDAMENTO]: "#000000",
+  [SALES_FUNNEL_STAGE_CODES.ATIVACAO]: "#FFFFFF",
+  [SALES_FUNNEL_STAGE_CODES.SUCESSO]: "#FFFFFF",
 } as const satisfies Record<SalesFunnelStageCode, SalesFunnelStageSurface["text"]>;
 
 function surfaceFor(stageCode: SalesFunnelStageCode): SalesFunnelStageSurface {
@@ -61,4 +62,12 @@ export function salesFunnelStageAccent(
   canonicalName?: string | null,
 ): SalesFunnelStageSurface["stroke"] | null {
   return salesFunnelStageSurface(code, canonicalName)?.stroke ?? null;
+}
+
+export function salesFunnelStageTones(
+  code?: string | null,
+  canonicalName?: string | null,
+): DataVizTones | null {
+  const fill = salesFunnelStageAccent(code, canonicalName);
+  return fill ? dataVizTones(fill) : null;
 }

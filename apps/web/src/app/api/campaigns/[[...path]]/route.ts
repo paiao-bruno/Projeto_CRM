@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 const campaigns = () => getCampaignsService();
 
-export const { GET, POST, PATCH } = router([
+export const { GET, POST, PATCH, DELETE } = router([
   { method: "GET", path: "", permission: "sales_funnel.read", handler: ({ user, query }) => campaigns().list(user, query) },
   {
     method: "GET",
@@ -22,6 +22,12 @@ export const { GET, POST, PATCH } = router([
     path: ":id/archive",
     permission: "sales_funnel.manage",
     handler: ({ user, params }) => campaigns().archive(user, String(params.id)),
+  },
+  {
+    method: "DELETE",
+    path: ":id",
+    permission: "sales_funnel.manage",
+    handler: ({ user, params }) => campaigns().remove(user, String(params.id)),
   },
   {
     method: "POST",

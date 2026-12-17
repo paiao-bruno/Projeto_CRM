@@ -1,11 +1,18 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SalesFunnelMetrics } from "@/lib/types";
-import { SALES_FUNNEL_METRICS_DOC, SALES_FUNNEL_STAGES } from "@/lib/sales-funnel.constants";
-import { salesFunnelStageSurface } from "@/lib/sales-funnel-stage-surfaces";
+import { SALES_FUNNEL_METRICS_DOC, SALES_FUNNEL_STAGE_CODES, SALES_FUNNEL_STAGES } from "@/lib/sales-funnel.constants";
+import {
+  SALES_FUNNEL_STAGE_FILL,
+  salesFunnelStageAccent,
+  salesFunnelStageSurface,
+  salesFunnelStageTones,
+} from "@/lib/sales-funnel-stage-surfaces";
 import { formatConversion } from "@/lib/payment-qualification";
 import { formatPercent } from "@/lib/sales-funnel-utils";
+import "./stage-conversion.css";
 
 type FunnelVisualizationProps = {
   metrics: SalesFunnelMetrics;
@@ -24,6 +31,7 @@ function bandWidth(index: number) {
 }
 
 export function FunnelVisualization({ metrics, onSelectStage }: FunnelVisualizationProps) {
+  const sucessoColor = SALES_FUNNEL_STAGE_FILL[SALES_FUNNEL_STAGE_CODES.SUCESSO];
   const viewWidth = 640;
   const viewHeight = BANDS * (BAND_HEIGHT + GAP) + 8;
 
@@ -42,6 +50,52 @@ export function FunnelVisualization({ metrics, onSelectStage }: FunnelVisualizat
               viewBox={`0 0 ${viewWidth} ${viewHeight}`}
               className="h-auto w-full"
             >
+              <defs>
+                {SALES_FUNNEL_STAGES.flatMap((definition) => {
+                  const surface = salesFunnelStageSurface(definition.code, definition.name);
+                  const fill = surface?.fill ?? definition.color;
+                  const tones = salesFunnelStageTones(definition.code, definition.name);
+                  const highlight = tones?.highlight ?? fill;
+                  const shadow = tones?.deepShadow ?? fill;
+                  const glow = fill;
+                  return [
+                    <linearGradient
+                      key={`funnel-fill-${definition.code}`}
+                      id={`funnel-fill-${definition.code}`}
+                      x1="0%"
+                      y1="0%"
+                      x2="100%"
+                      y2="100%"
+                    >
+                      <stop offset="0%" stopColor={highlight} />
+                      <stop offset="42%" stopColor={fill} />
+                      <stop offset="100%" stopColor={shadow} />
+                    </linearGradient>,
+                    <linearGradient
+                      key={`funnel-sheen-${definition.code}`}
+                      id={`funnel-sheen-${definition.code}`}
+                      x1="0%"
+                      y1="0%"
+                      x2="0%"
+                      y2="100%"
+                    >
+                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+                      <stop offset="38%" stopColor="#FFFFFF" stopOpacity="0" />
+                    </linearGradient>,
+                    <filter
+                      key={`funnel-glow-${definition.code}`}
+                      id={`funnel-glow-${definition.code}`}
+                      x="-18%"
+                      y="-35%"
+                      width="136%"
+                      height="180%"
+                    >
+                      <feDropShadow dx="0" dy="1" stdDeviation="2.2" floodColor={glow} floodOpacity="0.2" />
+                      <feDropShadow dx="0" dy="3" stdDeviation="1.4" floodColor="#000000" floodOpacity="0.28" />
+                    </filter>,
+                  ];
+                })}
+              </defs>
               {SALES_FUNNEL_STAGES.map((definition, index) => {
                 const stage = metrics.byStage.find((item) => item.code === definition.code);
                 const count = stage?.count ?? 0;
@@ -59,21 +113,28 @@ export function FunnelVisualization({ metrics, onSelectStage }: FunnelVisualizat
                 ].join(" ");
                 const label = `${definition.name}${definition.description ? ` — ${definition.description}` : ""}`;
                 const surface = salesFunnelStageSurface(definition.code, definition.name);
-                const fill = surface?.fill ?? definition.color;
-                const stroke = surface?.stroke ?? fill;
+                const stroke = surface?.stroke ?? definition.color;
                 const labelFill = surface?.text ?? "var(--vx-text)";
+                const tones = salesFunnelStageTones(definition.code, definition.name);
 
                 return (
                   <g key={definition.code}>
                     <polygon
                       points={points}
-                      fill={fill}
+                      fill={`url(#funnel-fill-${definition.code})`}
                       fillOpacity={1}
-                      stroke={stroke}
-                      strokeOpacity={1}
+                      stroke={tones?.edgeHighlight ?? stroke}
+                      strokeOpacity={0.85}
                       strokeWidth="1.5"
+                      filter={`url(#funnel-glow-${definition.code})`}
                       className={onSelectStage ? "cursor-pointer" : undefined}
                       onClick={() => onSelectStage?.(definition.code)}
+                    />
+                    <polygon
+                      points={points}
+                      fill={`url(#funnel-sheen-${definition.code})`}
+                      pointerEvents="none"
+                      aria-hidden="true"
                     />
                     <text
                       x={viewWidth / 2}
@@ -141,17 +202,54 @@ export function FunnelVisualization({ metrics, onSelectStage }: FunnelVisualizat
             </div>
             <p className="text-sm font-semibold text-white">Conversão entre etapas</p>
             <p className="text-xs text-slate-500">{metrics.definitions.stageConversion}</p>
-            {metrics.stageConversion.map((item) => (
-              <div
-                key={`${item.from}-${item.to}`}
-                className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2 text-sm"
-              >
-                <span className="text-slate-400">
-                  {item.from} → {item.to}
-                </span>
-                <span className="font-semibold text-white">{formatPercent(item.rate) === "—" ? "sem base" : formatPercent(item.rate)}</span>
-              </div>
-            ))}
+            {metrics.stageConversion.map((item) => {
+              const originStage = SALES_FUNNEL_STAGES.find((stage) => stage.name === item.from);
+              const destinationStage = SALES_FUNNEL_STAGES.find((stage) => stage.name === item.to);
+              const originColor =
+                salesFunnelStageAccent(originStage?.code, item.from) ?? originStage?.color ?? "#FAC70F";
+              const destinationColor =
+                salesFunnelStageAccent(destinationStage?.code, item.to) ??
+                destinationStage?.color ??
+                "#EA890B";
+              const empty = item.rate === null;
+              return (
+                <div
+                  key={`${item.from}-${item.to}`}
+                  className="sf-stage-conversion flex items-center justify-between rounded-xl px-3 py-2 text-sm"
+                  data-empty={empty ? "true" : undefined}
+                  style={
+                    {
+                      "--origin-color": originColor,
+                      "--destination-color": destinationColor,
+                    } as CSSProperties
+                  }
+                >
+                  <span className="text-slate-400">
+                    {item.from} → {item.to}
+                  </span>
+                  <span className="font-semibold text-white">
+                    {formatPercent(item.rate) === "—" ? "sem base" : formatPercent(item.rate)}
+                  </span>
+                </div>
+              );
+            })}
+            <div
+              className="sf-stage-conversion flex items-center justify-between rounded-xl px-3 py-2 text-sm"
+              data-final="true"
+              data-empty={metrics.totals.successConversionRate == null ? "true" : undefined}
+              title={metrics.definitions.successConversion}
+              style={
+                {
+                  "--origin-color": sucessoColor,
+                  "--destination-color": sucessoColor,
+                } as CSSProperties
+              }
+            >
+              <span className="text-slate-400">Sucesso — Primeiro pagamento confirmado</span>
+              <span className="font-semibold text-white">
+                {formatConversion(metrics.totals.successConversionRate)}
+              </span>
+            </div>
           </div>
         </div>
       </CardContent>

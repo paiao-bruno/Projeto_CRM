@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  campaignUsage,
   cancellationCounts,
   cohortConversionRate,
   confirmedRevenue,
@@ -112,6 +113,49 @@ describe("métricas comerciais do funil", () => {
     assert.equal(result.startBase, 1);
     assert.equal(result.lostFromStart, 1);
     assert.equal(result.rate, 1);
+  });
+
+  it("utilização de campanha usa a associação atual e exclui Sem campanha do denominador", () => {
+    const campaigns = [
+      { id: "ca", name: "Campanha A" },
+      { id: "cb", name: "Campanha B" },
+      { id: "cc", name: "Campanha C" },
+    ];
+    const deals = [
+      { id: "1", customerId: null, createdAt: new Date("2026-11-02T12:00:00.000Z"), valueCents: 0, currency: "BRL", status: "OPEN", campaignId: "ca" },
+      { id: "2", customerId: null, createdAt: new Date("2026-11-03T12:00:00.000Z"), valueCents: 0, currency: "BRL", status: "OPEN", campaignId: "ca" },
+      { id: "3", customerId: null, createdAt: new Date("2026-11-04T12:00:00.000Z"), valueCents: 0, currency: "BRL", status: "OPEN", campaignId: "ca" },
+      { id: "4", customerId: null, createdAt: new Date("2026-11-05T12:00:00.000Z"), valueCents: 0, currency: "BRL", status: "OPEN", campaignId: "cb" },
+      { id: "5", customerId: null, createdAt: new Date("2026-11-06T12:00:00.000Z"), valueCents: 0, currency: "BRL", status: "OPEN", campaignId: "cb" },
+      { id: "6", customerId: null, createdAt: new Date("2026-11-07T12:00:00.000Z"), valueCents: 0, currency: "BRL", status: "OPEN", campaignId: null },
+      { id: "7", customerId: null, createdAt: new Date("2026-11-08T12:00:00.000Z"), valueCents: 0, currency: "BRL", status: "OPEN", campaignId: null },
+      { id: "1", customerId: null, createdAt: new Date("2026-11-02T12:00:00.000Z"), valueCents: 0, currency: "BRL", status: "OPEN", campaignId: "ca" },
+      { id: "out", customerId: null, createdAt: new Date("2026-10-02T12:00:00.000Z"), valueCents: 0, currency: "BRL", status: "OPEN", campaignId: "ca" },
+    ];
+    const result = campaignUsage(deals, campaigns, range);
+    assert.equal(result.analyzed, 7);
+    assert.equal(result.withCampaign, 5);
+    assert.equal(result.withoutCampaign, 2);
+    assert.equal(result.dateField, "createdAt");
+    assert.equal(result.slices.length, 2);
+    assert.equal(result.slices[0].campaignId, "ca");
+    assert.equal(result.slices[0].count, 3);
+    assert.equal(result.slices[0].percent, 60);
+    assert.equal(result.slices[1].campaignId, "cb");
+    assert.equal(result.slices[1].count, 2);
+    assert.equal(result.slices[1].percent, 40);
+  });
+
+  it("renomear não duplica fatia e nomes iguais permanecem entidades distintas", () => {
+    const deals = [
+      { id: "1", customerId: null, createdAt: new Date("2026-11-02T12:00:00.000Z"), valueCents: 0, currency: "BRL", status: "OPEN", campaignId: "c1" },
+      { id: "2", customerId: null, createdAt: new Date("2026-11-03T12:00:00.000Z"), valueCents: 0, currency: "BRL", status: "OPEN", campaignId: "c2" },
+    ];
+    const renamed = campaignUsage(deals, [{ id: "c1", name: "Nova" }, { id: "c2", name: "Outra" }], range);
+    assert.equal(renamed.slices.find((slice) => slice.campaignId === "c1")?.name, "Nova");
+    const sameName = campaignUsage(deals, [{ id: "c1", name: "Igual" }, { id: "c2", name: "Igual" }], range);
+    assert.equal(sameName.slices.length, 2);
+    assert.ok(sameName.slices.every((slice) => slice.name.includes("c1".slice(0, 8)) || slice.name.includes("c2".slice(0, 8))));
   });
 
   it("organização sem eventos tem base zero e conversão sem amostra", () => {

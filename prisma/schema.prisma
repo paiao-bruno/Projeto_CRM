@@ -1438,7 +1438,7 @@ model DealHistory {
 model DealPaymentConfirmation {
   id                 String    @id @default(uuid()) @db.Uuid
   tenantId           String    @db.Uuid
-  dealId             String    @db.Uuid
+  dealId             String?   @db.Uuid
   invoiceId          String?   @db.Uuid
   source             String
   amountCents        Int
@@ -1452,7 +1452,7 @@ model DealPaymentConfirmation {
   createdAt          DateTime  @default(now())
 
   tenant     Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  deal       Deal          @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  deal       Deal?         @relation(fields: [dealId], references: [id], onDelete: SetNull)
   invoice    Invoice?      @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   actor      TenantMember? @relation("PaymentConfirmedBy", fields: [actorMemberId], references: [id], onDelete: SetNull)
   reversedBy TenantMember? @relation("PaymentReversedBy", fields: [reversedByMemberId], references: [id], onDelete: SetNull)

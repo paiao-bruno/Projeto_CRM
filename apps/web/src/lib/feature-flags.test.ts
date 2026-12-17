@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ALL_NAV_ITEMS, buildNavItems, defaultLandingPath, isFeatureEnabled, isMockRouteEnabled } from "./feature-flags";
+import { ALL_NAV_ITEMS, NAV_GROUPS, buildNavItems, buildVisibleNav, defaultLandingPath, isFeatureEnabled, isMockRouteEnabled } from "./feature-flags";
 
 describe("feature-flags", () => {
   it("disables mock modules by default in production", () => {
@@ -56,11 +56,26 @@ describe("feature-flags", () => {
     for (const required of ["/dashboard", "/integrations", "/inbox", "/sales-funnel", "/billing-collection", "/customers", "/contracts", "/invoices", "/campaigns", "/ai-agents"]) {
       assert.ok(hrefs.includes(required), `missing ${required}`);
     }
-    const invoices = hrefs.indexOf("/invoices");
-    const campaigns = hrefs.indexOf("/campaigns");
-    const agents = hrefs.indexOf("/ai-agents");
-    assert.equal(hrefs[invoices + 1], "/campaigns");
-    assert.ok(invoices >= 0 && campaigns === invoices + 1 && agents === campaigns + 1);
+    const core = [
+      "/dashboard",
+      "/inbox",
+      "/sales-funnel",
+      "/campaigns",
+      "/customers",
+      "/billing-collection",
+      "/contracts",
+      "/invoices",
+      "/ai-agents",
+      "/boards",
+      "/history",
+      "/integrations",
+      "/team",
+      "/audit",
+    ];
+    assert.deepEqual(
+      hrefs.filter((href) => core.includes(href)),
+      core,
+    );
   });
 
   it("blocks mock routes unless enabled via env", () => {
@@ -97,7 +112,33 @@ describe("feature-flags", () => {
     const agent = buildNavItems({}, ["chat.read", "chat.reply"]).map((item) => item.href);
     assert.deepEqual(agent, ["/inbox", "/boards"]);
     const admin = buildNavItems({}, ["dashboard.read", "chat.read", "customers.manage", "sales_funnel.read", "ai_agents.manage", "crm.manage"]).map((item) => item.href);
-    assert.deepEqual(admin, ["/dashboard", "/inbox", "/sales-funnel", "/billing-collection", "/customers", "/contracts", "/invoices", "/campaigns", "/ai-agents", "/integrations", "/boards"]);
+    assert.deepEqual(admin, [
+      "/dashboard",
+      "/inbox",
+      "/sales-funnel",
+      "/campaigns",
+      "/customers",
+      "/billing-collection",
+      "/contracts",
+      "/invoices",
+      "/ai-agents",
+      "/boards",
+      "/integrations",
+    ]);
+  });
+
+  it("agrupa 14 módulos: dois independentes e quatro categorias de três", () => {
+    const core = ALL_NAV_ITEMS.filter((item) => !item.feature);
+    assert.equal(core.length, 14);
+    assert.equal(ALL_NAV_ITEMS.find((item) => item.href === "/sales-funnel")?.label, "CRM / Funil de Vendas");
+    assert.equal(ALL_NAV_ITEMS.find((item) => item.href === "/customers")?.label, "Clientes");
+    assert.equal(NAV_GROUPS.length, 4);
+    assert.ok(NAV_GROUPS.every((group) => group.hrefs.length === 3));
+    const restricted = buildVisibleNav({}, ["chat.read"]);
+    assert.deepEqual(restricted.independents.map((item) => item.href), ["/inbox"]);
+    assert.equal(restricted.groups.length, 1);
+    assert.equal(restricted.groups[0].id, "operations");
+    assert.deepEqual(restricted.groups[0].items.map((item) => item.href), ["/boards"]);
   });
 
   it("destino padrão após login respeita permissões", () => {

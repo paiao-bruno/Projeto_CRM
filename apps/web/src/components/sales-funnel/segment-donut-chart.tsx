@@ -1,9 +1,14 @@
 "use client";
 
+import { useId } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-const COLORS = ["#2271B1", "#66A7DD", "#D4A04D", "#4B86BA", "#D96B70", "#A4ADB8"];
+import { DATA_VISUALIZATION_PALETTE, dataVizColorAt } from "@/lib/data-visualization-palette";
+import {
+  ChartSliceGradients,
+  chartPieFilter,
+  chartSliceFill,
+} from "@/components/charts/chart-slice-gradients";
 
 type SegmentDonutChartProps = {
   title: string;
@@ -11,8 +16,10 @@ type SegmentDonutChartProps = {
 };
 
 export function SegmentDonutChart({ title, items }: SegmentDonutChartProps) {
+  const uid = useId().replace(/:/g, "");
   const data = items.map((item) => ({ name: item.key, value: item.count }));
   const total = data.reduce((sum, item) => sum + item.value, 0);
+  const colors = data.map((_, index) => dataVizColorAt(index));
 
   return (
     <Card>
@@ -29,6 +36,7 @@ export function SegmentDonutChart({ title, items }: SegmentDonutChartProps) {
             <div className="h-44">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
+                  <ChartSliceGradients uid={uid} colors={colors} />
                   <Pie
                     data={data}
                     dataKey="value"
@@ -36,9 +44,10 @@ export function SegmentDonutChart({ title, items }: SegmentDonutChartProps) {
                     innerRadius={48}
                     outerRadius={72}
                     paddingAngle={2}
+                    filter={chartPieFilter(uid)}
                   >
                     {data.map((entry, index) => (
-                      <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
+                      <Cell key={entry.name} fill={chartSliceFill(uid, index)} />
                     ))}
                   </Pie>
                   <Tooltip
@@ -58,7 +67,7 @@ export function SegmentDonutChart({ title, items }: SegmentDonutChartProps) {
                   <span className="flex items-center gap-2 text-slate-400">
                     <span
                       className="inline-block h-2 w-2 rounded-full"
-                      style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                      style={{ backgroundColor: colors[index] ?? DATA_VISUALIZATION_PALETTE[0] }}
                     />
                     {item.name}
                   </span>

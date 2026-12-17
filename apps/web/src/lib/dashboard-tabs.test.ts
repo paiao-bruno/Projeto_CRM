@@ -9,6 +9,7 @@ const cancellations = readFileSync(join(root, "src/components/dashboard/cancella
 const authMe = readFileSync(join(root, "src/app/api/auth/me/route.ts"), "utf8");
 const commercial = readFileSync(join(root, "src/app/api/dashboard/route.ts"), "utf8");
 const churnRoute = readFileSync(join(root, "src/app/api/dashboard/churn/route.ts"), "utf8");
+const commercialUi = readFileSync(join(root, "src/components/dashboard/commercial-dashboard.tsx"), "utf8");
 const workerMain = readFileSync(join(root, "src/server/outbox/worker-main.ts"), "utf8");
 
 describe("abas do Dashboard", () => {
@@ -21,6 +22,8 @@ describe("abas do Dashboard", () => {
     assert.match(page, /CommercialDashboard/);
     assert.match(page, /1ª resposta/);
     assert.match(page, />Abrir</);
+    assert.match(commercialUi, />Campanhas</);
+    assert.equal(commercialUi.includes("<h2 className=\"font-bold\">Cancelamentos</h2>"), false);
   });
 
   it("Gestão de Cancelamentos atualiza sozinha sem importar no login", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useId, useMemo, useState } from "react";
 import {
   Area,
   CartesianGrid,
@@ -20,6 +20,13 @@ import { Button } from "@/components/ui/button";
 import { ErrorAlert, Field, PageHeader, useResource } from "@/components/vx";
 import { api } from "@/lib/api";
 import { formatChangeLabel } from "@/lib/dashboard-commercial-metrics";
+import { DATA_VISUALIZATION_PALETTE, dataVizColorAt } from "@/lib/data-visualization-palette";
+import {
+  ChartSliceGradients,
+  chartPieFilter,
+  chartSliceFill,
+  seriesGlow,
+} from "@/components/charts/chart-slice-gradients";
 import { formatChurnPercent } from "@/lib/churn-metrics";
 import {
   churnPollIntervalMs,
@@ -103,8 +110,6 @@ type ChurnResponse = {
   insights: Array<{ id: string; text: string; kind: "fact" | "recommendation" }>;
   dictionary: Record<string, string>;
 };
-
-const MIX = ["#D4AF37", "#243B53", "#3D7A5A", "#4F7A9A", "#8FA4B8", "#C4BFA8"];
 
 function statusLabel(status: string) {
   if (status === "within") return "Dentro";
@@ -333,8 +338,24 @@ export function CancellationsDashboard() {
                     <YAxis stroke="var(--vx-muted)" allowDecimals={false} />
                     <Tooltip />
                     <Legend />
-                    <Line type="monotone" dataKey="cancellations" name="Contratos cancelados" stroke="#D4AF37" strokeWidth={2} dot connectNulls={false} />
-                    <Area type="monotone" dataKey="cancellations" stroke="none" fill="#D4AF37" fillOpacity={0.08} connectNulls={false} />
+                    <Line
+                      type="monotone"
+                      dataKey="cancellations"
+                      name="Contratos cancelados"
+                      stroke={DATA_VISUALIZATION_PALETTE[0]}
+                      strokeWidth={2}
+                      dot
+                      connectNulls={false}
+                      style={{ filter: seriesGlow(DATA_VISUALIZATION_PALETTE[0]) }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="cancellations"
+                      stroke="none"
+                      fill={DATA_VISUALIZATION_PALETTE[0]}
+                      fillOpacity={0.12}
+                      connectNulls={false}
+                    />
                   </LineChart>
                 </ResponsiveContainer>
                 ) : (
@@ -351,23 +372,12 @@ export function CancellationsDashboard() {
               </p>
               {data.reasons.total ? (
                 <>
-                  <div className="h-48">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={data.reasons.slices} dataKey="count" nameKey="name" innerRadius={48} outerRadius={72}>
-                          {data.reasons.slices.map((slice, index) => (
-                            <Cell key={slice.name} fill={MIX[index % MIX.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <CancellationReasonsChart slices={data.reasons.slices} />
                   <ul className="space-y-1 text-sm">
                     {data.reasons.slices.map((slice, index) => (
                       <li key={slice.name} className="flex justify-between gap-2">
                         <span className="flex items-center gap-2">
-                          <span className="h-2 w-2 rounded-full" style={{ background: MIX[index % MIX.length] }} />
+                          <span className="h-2 w-2 rounded-full" style={{ background: dataVizColorAt(index) }} />
                           {slice.name}
                         </span>
                         <span>
@@ -475,6 +485,37 @@ export function CancellationsDashboard() {
           </p>
         </>
       ) : null}
+    </div>
+  );
+}
+
+function CancellationReasonsChart({
+  slices,
+}: {
+  slices: Array<{ name: string; count: number; share: number }>;
+}) {
+  const uid = useId().replace(/:/g, "");
+  const colors = slices.map((_, index) => dataVizColorAt(index));
+  return (
+    <div className="h-48">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <ChartSliceGradients uid={uid} colors={colors} />
+          <Pie
+            data={slices}
+            dataKey="count"
+            nameKey="name"
+            innerRadius={48}
+            outerRadius={72}
+            filter={chartPieFilter(uid)}
+          >
+            {slices.map((slice, index) => (
+              <Cell key={slice.name} fill={chartSliceFill(uid, index)} />
+            ))}
+          </Pie>
+          <Tooltip />
+        </PieChart>
+      </ResponsiveContainer>
     </div>
   );
 }

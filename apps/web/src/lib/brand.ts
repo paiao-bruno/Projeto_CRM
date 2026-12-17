@@ -1,11 +1,11 @@
 /**
- * Fonte única de marca e tema do Vértice (nome provisório).
+ * Fonte única de marca e tema (paleta marinho/dourado).
  * Trocar nome, tagline ou paleta aqui e em `theme.css` (os valores são verificados por teste).
  */
 export const BRAND = {
-  name: "Vértice",
+  name: "Web+ Internet",
   tagline: "Atendimento, CRM e automação",
-  initial: "V",
+  initial: "W+",
 } as const;
 
 export const THEME = {

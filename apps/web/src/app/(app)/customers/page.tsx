@@ -53,7 +53,7 @@ export default function CustomersPage() {
   return (
     <div>
       <PageHeader
-        title="CRM / Clientes"
+        title="Clientes"
         subtitle="Cadastro local da organização"
         actions={
           <button className="vx-btn vx-btn-primary" onClick={() => { setFormError(null); setEditing({ id: null, draft: emptyDraft }); }} type="button">

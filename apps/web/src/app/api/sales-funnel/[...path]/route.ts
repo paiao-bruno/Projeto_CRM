@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireAuth, requirePermission } from "@/server/auth";
 import { HttpError, jsonData, jsonError, parseDealFilters } from "@/server/http";
+import { parseFunnelBoardKind } from "@/lib/funnel-board-kind";
 import {
   createSalesFunnelMetricsService,
   createSalesFunnelService,
@@ -90,6 +91,23 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     if (path.length === 3 && path[0] === "deals" && path[2] === "reverse-success") {
       return jsonData(await salesFunnelService.reverseSuccess(user, path[1], body));
+    }
+
+    throw new HttpError(404, "Rota não encontrada.");
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  try {
+    const user = await requireAuth(request);
+    requirePermission(user, "sales_funnel.manage");
+
+    const path = await resolvePath(context);
+    if (path.length === 2 && path[0] === "deals") {
+      const kind = parseFunnelBoardKind(request.nextUrl.searchParams.get("board"));
+      return jsonData(await salesFunnelService.removeDeal(user, path[1], kind));
     }
 
     throw new HttpError(404, "Rota não encontrada.");

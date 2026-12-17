@@ -4,7 +4,10 @@ import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: BRAND.name,
+  title: {
+    default: BRAND.name,
+    template: `%s | ${BRAND.name}`,
+  },
   description: BRAND.tagline,
 };
 

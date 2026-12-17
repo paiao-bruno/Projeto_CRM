@@ -1,4 +1,6 @@
 > **Atualização (site único):** o fluxo padrão não usa SGP nem NestJS. As seções de SGP abaixo valem apenas para o modo legado opt-in (`LEGACY_API_ENABLED=true`, `SGP_LEGACY_SYNC_ENABLED=true`). Ver `docs/vertice/07-desacoplamento-sgp-inventario.md`.
+>
+> Empacotamento Docker de produção (web, worker, PostgreSQL, Redis opcional/legado): `docs/vertice/08-producao-vps-hostinger.md`, `Dockerfile` (targets `web`/`worker`/`migrate`) e `docker-compose.prod.yml`. Não usar `npm run dev` como servidor de produção. O `docker-compose.yml` da raiz permanece só para PostgreSQL de desenvolvimento.
 
 # Checklist de Deploy em Produção — ISP CRM SaaS
 

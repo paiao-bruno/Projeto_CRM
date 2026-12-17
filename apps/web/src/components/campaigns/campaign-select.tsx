@@ -38,10 +38,8 @@ export function CampaignSelect({
   selected,
   disabled,
   id = "campaignId",
-  compact = false,
   onChange,
 }: CampaignSelectProps) {
-  const [search, setSearch] = useState("");
   const [items, setItems] = useState<DealCampaignSummary[]>(selected ? [selected] : []);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -55,10 +53,9 @@ export function CampaignSelect({
       setError("");
       const params = new URLSearchParams({
         page: String(page),
-        limit: compact ? "20" : "50",
+        limit: "200",
         includeArchived: "true",
       });
-      if (search.trim()) params.set("search", search.trim());
       if (value) params.append("ids", value);
       api
         .get<PagedCampaigns>(`/campaigns?${params.toString()}`, token)
@@ -75,19 +72,17 @@ export function CampaignSelect({
           setError(err instanceof Error ? err.message : "Não foi possível carregar campanhas.");
         })
         .finally(() => setLoading(false));
-    }, 200);
+    }, 0);
     return () => window.clearTimeout(handle);
-  }, [token, search, page, value, selected, compact]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [search]);
+  }, [token, page, value, selected]);
 
   const options = useMemo(() => {
     const map = new Map(items.map((item) => [item.id, item]));
     if (selected && !map.has(selected.id)) map.set(selected.id, selected);
     return [...map.values()];
   }, [items, selected]);
+
+  const missingSelected = Boolean(value) && !options.some((item) => item.id === value);
 
   return (
     <div
@@ -96,21 +91,12 @@ export function CampaignSelect({
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <input
-        type="search"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        placeholder="Pesquisar campanhas"
-        aria-label="Pesquisar campanhas"
-        className="h-9 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
-        disabled={disabled || !token}
-      />
       <select
         id={id}
         aria-label="Campanha"
         className="h-11 w-full max-w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm vx-readable-on-navy"
         value={value}
-        disabled={disabled || !token || loading}
+        disabled={disabled || !token || (loading && options.length === 0)}
         onChange={(event) => {
           const next = event.target.value;
           const campaign = options.find((item) => item.id === next) ?? null;
@@ -118,6 +104,9 @@ export function CampaignSelect({
         }}
       >
         <option value="">Sem campanha</option>
+        {missingSelected ? (
+          <option value={value}>Campanha indisponível — selecione outra ou Sem campanha</option>
+        ) : null}
         {options.map((campaign) => (
           <option key={campaign.id} value={campaign.id}>
             {campaignOptionLabel(campaign)}
@@ -128,6 +117,12 @@ export function CampaignSelect({
       {error ? (
         <p className="text-xs text-red-400" role="alert">
           {error}
+        </p>
+      ) : null}
+      {missingSelected && !loading ? (
+        <p className="text-xs text-amber-300" role="status">
+          A campanha anteriormente selecionada não está mais disponível. Escolha outra ou Sem campanha. Os demais campos
+          foram preservados.
         </p>
       ) : null}
       {!loading && !error && options.length === 0 ? (

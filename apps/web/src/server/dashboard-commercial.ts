@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import {
+  campaignUsage,
   cancellationCounts,
   cohortConversionRate,
   confirmedRevenue,
@@ -73,7 +74,15 @@ export class DashboardCommercialService {
     const [deals, storedEvents, history, goals, customers, contracts, payments] = await Promise.all([
       this.prisma.deal.findMany({
         where: { tenantId: user.tenantId },
-        select: { id: true, customerId: true, createdAt: true, valueCents: true, currency: true, status: true },
+        select: {
+          id: true,
+          customerId: true,
+          createdAt: true,
+          valueCents: true,
+          currency: true,
+          status: true,
+          campaignId: true,
+        },
       }),
       this.prisma.funnelCommercialEvent.findMany({
         where: { tenantId: user.tenantId },
@@ -102,6 +111,20 @@ export class DashboardCommercialService {
     const events = this.mergeConversionHistory(deals, storedEvents, history);
     const dealSnapshots: FunnelDealSnapshot[] = deals;
     const current = this.computeSlice(dealSnapshots, events, payments, period);
+    const campaignIds = [
+      ...new Set(
+        deals
+          .filter((deal) => deal.campaignId && deal.createdAt >= period.from && deal.createdAt < period.toExclusive)
+          .map((deal) => deal.campaignId as string),
+      ),
+    ];
+    const campaignRows = campaignIds.length
+      ? await this.prisma.campaign.findMany({
+          where: { tenantId: user.tenantId, id: { in: campaignIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const campaigns = campaignUsage(dealSnapshots, campaignRows, period);
     const prior = this.computeSlice(dealSnapshots, events, payments, previous);
     const monthlyFinance = period.preset === "month_to_date" || period.comparisonKind === "previous_month" || period.comparisonKind === "equivalent_elapsed";
     const identityReliable = convertedBaseUntil(events, period.toExclusive).identityReliable;
@@ -263,6 +286,7 @@ export class DashboardCommercialService {
         months: evolution,
       },
       planMix,
+      campaigns,
       insights,
       strategic: strategic
         ? {
@@ -338,7 +362,7 @@ export class DashboardCommercialService {
   private computeSlice(
     deals: FunnelDealSnapshot[],
     events: CommercialEvent[],
-    payments: Array<{ dealId: string; amountCents: number; paidAt: Date; reversedAt: Date | null }>,
+    payments: Array<{ dealId: string | null; amountCents: number; paidAt: Date; reversedAt: Date | null }>,
     range: PeriodRange,
   ) {
     return {
